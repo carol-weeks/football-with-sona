@@ -17,6 +17,17 @@ var NICKS = {
   anchors: "Anchors", dragons: "Dragons", tigers: "Tigers", wildcats: "Wildcats", wolves: "Wolves", sharks: "Sharks", hawks: "Hawks", rockets: "Rockets", pirates: "Pirates",
   wizards: "Wizards", unicorns: "Unicorns", firebirds: "Firebirds", bulldogs: "Bulldogs", shootingstars: "Shooting Stars", monarchs: "Monarchs"
 };
+// Sona Team, the whole team: name and role. The number is the place in this list. The lines never say "he" or "she" about them.
+var ROSTER = [["Chase", "captain"], ["Josh", "co-captain"], ["Carol"], ["Brandon"], ["Jason"], ["Jess"], ["Danny"], ["Kevin"], ["Anthony"], ["Liz"], ["Nash"], ["Seth"], ["Aaron"], ["Kody"]];
+// What Buzz says when one of them makes a play. NAME and NUM are filled in below.
+var NAMED = {
+  run: "NAME takes the ball, and drives ahead.", runbig: "Look at NAME go! Number NUM is loose!", stuff: "NAME runs into a wall of tacklers. Nowhere to go!", loss: "NAME is hit behind the line!",
+  short: "Quick pass to NAME, and it's caught.", mid: "Over the middle, to NAME! What a catch!", big: "Deep ball to NAME! It's caught! Unbelievable!", miss: "The pass is for NAME, but it's incomplete.",
+  knock: "Knocked down by NAME! Great defense!", tackle: "Tackled by NAME, number NUM.", sackby: "NAME gets the sack! What a hit!", int: "Intercepted by NAME! What a play!", fum: "Fumble! And NAME jumps on it!",
+  tdrun: "NAME dives for the goal line, and it's in!", tdpass: "NAME makes the catch in the end zone!", tddef: "NAME takes it all the way back! Nobody can catch number NUM!",
+  kick: "NAME will kick it.", punt: "NAME kicks it away, high and deep.", ret: "NAME catches it, and brings it back.", retbig: "NAME is flying down the sideline! What a return!"
+};
+var PASSER = { sacked: "NAME is sacked!", away: "NAME throws it away. That's a smart play." };   // only the captains throw the ball
 var ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
 var TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
 function words(n) { return n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? "-" + ONES[n % 10] : ""); }
@@ -109,6 +120,8 @@ var GROUPS = {
   r_decline: ["The penalty is declined. The play stands."],
   // ---- Big Earl gives the score
   s_score: ["The score."], s_final: ["The final score."], s_tied: ["The game is tied."], s_ot: ["Overtime."], s_zero: ["No time left on the clock."],
+  s_meetall: ["Ladies and gentlemen, here they are: the players of Sona Team!"],
+  s_caps: ["Here are the captains of Sona Team. Number one, Chase! And number two, Josh!"],
   s_welcome: ["Ladies and gentlemen, please welcome your teams!"],
   // ---- Coach Pepper runs the training camp. k_how_ explains a lesson, k_miss_ helps after a mistake.
   k_how_foot: ["Hi, I'm Coach Pepper! Let's start with your feet. When you hear a tackler, get away from the sound. If he is on your left, go right. If he is on your right, go left. If he is right in front of you, press Up, and jump over him. Listen to all three."],
@@ -197,7 +210,7 @@ var GROUPS = {
   q_open_l: ["I'm open! Throw it!", "Over here! I'm open!"], q_open_m: ["I'm open! Throw it!", "Over here! I'm open!"], q_open_r: ["I'm open! Throw it!", "Over here! I'm open!"],
   q_cov_l: ["I'm covered!", "No, no! Covered!"], q_cov_m: ["I'm covered!", "No, no! Covered!"], q_cov_r: ["I'm covered!", "No, no! Covered!"],
   q_spot_l: ["On your left!"], q_spot_m: ["Right in front!"], q_spot_r: ["On your right!"],
-  q_run_l: ["He's going left!"], q_run_m: ["Up the middle!"], q_run_r: ["He's going right!"],
+  q_run_l: ["Going left!"], q_run_m: ["Up the middle!"], q_run_r: ["Going right!"],
   q_ball_l: ["Ball! Left side!"], q_ball_m: ["Ball! In the middle!"], q_ball_r: ["Ball! Right side!"]
 };
 var LINES = {};
@@ -209,6 +222,12 @@ var LINES = {};
     LINES["p_ball_" + k] = The + (one ? " has" : " have") + " the ball."; LINES["p_td_" + k] = "Touchdown, " + N + "!"; LINES["p_win_" + k] = The + (one ? " wins" : " win") + " the game!"; LINES["p_team_" + k] = "It's " + (one ? "" : "the ") + N + ".";
     LINES["r_time_" + k] = "Time out, " + N + "."; LINES["r_rec_" + k] = The + " will receive the kickoff."; LINES["s_" + k] = N + ","; LINES["h_go_" + k] = "Go, " + N + "! (clap, clap) Go, " + N + "! (clap, clap)"; LINES["s_lead_" + k] = The + (one ? " leads." : " lead.");
   }
+  ROSTER.forEach(function (r, j) {
+    var key = r[0].toLowerCase(), put = function (t) { return t.replace(/NAME/g, r[0]).replace(/NUM/g, words(j + 1)); }, e;
+    LINES["s_meet_" + key] = "Number " + words(j + 1) + (r[1] ? ", the " + r[1] : "") + ", " + r[0] + "!";
+    for (e in NAMED) LINES["p_x_" + e + "_" + key] = put(NAMED[e]);
+    if (r[1]) for (e in PASSER) LINES["p_x_" + e + "_" + key] = put(PASSER[e]);
+  });
   for (d = 1; d <= 4; d++) {
     for (n = 1; n <= 25; n++) LINES["p_d" + d + "_" + n] = ORD[d] + " and " + words(n) + ".";
     LINES["p_d" + d + "_g"] = ORD[d] + " and goal."; LINES["p_d" + d + "_l"] = ORD[d] + ", and a long way to go.";

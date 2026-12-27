@@ -2,17 +2,17 @@
 // Football with Sona: the teams, plays, badges and help. Every team and person is made up.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.5.0", APP_NAME = "Football with Sona";
+var VERSION = "1.6.0", APP_NAME = "Football with Sona";
 // Strengths go from 1 to 5. c1 and c2 are the jersey colors for the drawn field.
 var TEAMS = [
-  { k: "sonateam", city: "", look: "bright blue and gold", c1: "#1666d8", c2: "#ffd75e", run: 3, pass: 4, def: 3, kick: 3 },
+  { k: "sonateam", city: "", look: "royal purple and sparkly silver", c1: "#7851a9", c2: "#dfe3ea", run: 3, pass: 4, def: 3, kick: 3 },
   { k: "thunderbolts", city: "Storm Valley", look: "yellow and black", c1: "#f2c200", c2: "#111111", run: 4, pass: 3, def: 3, kick: 3 },
   { k: "lumberjacks", city: "Cedar Falls", look: "red and green", c1: "#b3261e", c2: "#d8f0d0", run: 5, pass: 2, def: 3, kick: 3 },
   { k: "rattlers", city: "Red Canyon", look: "copper and tan", c1: "#a4501c", c2: "#f3e0c0", run: 3, pass: 3, def: 4, kick: 3 },
   { k: "polarbears", city: "Frost Lake", look: "ice blue and white", c1: "#bfe6f7", c2: "#0b3a53", run: 4, pass: 2, def: 5, kick: 2 },
   { k: "barracudas", city: "Sunny Coast", look: "teal and silver", c1: "#008b8b", c2: "#eeeeee", run: 2, pass: 5, def: 3, kick: 3 },
   { k: "hammers", city: "Iron Town", look: "gray and orange", c1: "#5a5f66", c2: "#ff9a3c", run: 4, pass: 2, def: 4, kick: 3 },
-  { k: "tornadoes", city: "Prairie Wind", look: "purple and gray", c1: "#5b2a86", c2: "#e5e5e5", run: 3, pass: 4, def: 2, kick: 4 },
+  { k: "tornadoes", city: "Prairie Wind", look: "maroon and white", c1: "#7b1e3a", c2: "#ffffff", run: 3, pass: 4, def: 2, kick: 4 },
   { k: "owls", city: "Moon River", look: "midnight blue and gold", c1: "#1b1f4b", c2: "#f5d76e", run: 2, pass: 4, def: 4, kick: 3 },
   { k: "moose", city: "Maple Creek", look: "brown and cream", c1: "#5d3a1a", c2: "#fff4dc", run: 5, pass: 2, def: 3, kick: 3 },
   { k: "bison", city: "Golden Plains", look: "gold and brown", c1: "#d9a520", c2: "#3b2410", run: 4, pass: 3, def: 4, kick: 2 },
@@ -97,7 +97,8 @@ var HELP_TEXT = "Football with Sona is American football for blind and sighted p
 "Who you will hear\nBuzz Harlan calls every play. Tess Morgan sits next to Buzz and tells you what she thinks. The referee makes the calls. Big Earl, the stadium announcer, gives the score. Your players shout to you on the field. Coach Pepper teaches you in training camp. The cheerleaders cheer for your team, and Captain Joy teaches you their moves.\n\n" +
 "Training camp\nNew to the game? Start here. Choose Training camp in the locker room. Coach Pepper has 10 short lessons: running, passing, kicking, tackling, choosing plays and knowing the referee's calls. She tells you how, you try it, and she helps you. You can earn 3 stars in each lesson. You can do the lessons in any order, and as often as you like. The last one is a final test.\n\n" +
 "Cheerleaders\nThe cheerleaders chant your team's name, and they cheer at touchdowns, first downs and kicks. Press C during a game to hear a cheer. At halftime you can join their show. In the locker room, choose Cheer training to learn the moves. Left arrow: pompoms left. Right arrow: pompoms right. Up arrow: jump. Down arrow: clap. Captain Joy calls the moves. When she says, your turn, do them in the same order. You can turn the cheerleaders off in the game settings.\n\n" +
-"Your opponent\nWhatever team you choose, you play against Sona Team: in quick games, in the football levels, in the first game of a season, and in the Sona Bowl. The other games of a season are against other teams. If you choose Sona Team yourself, you pick the other team.\n\n" +
+"Your opponent\nIn the Sona Bowl, the biggest game of the year, you always play against Sona Team, whatever team you choose. In all the other games you can play against any team. The last football levels are against Sona Team too. If you choose Sona Team yourself, another team waits for you in the Sona Bowl.\n\n" +
+"The Sona Team players\nNumber 1, Chase, is the captain. Number 2, Josh, is the co-captain. Then come number 3, Carol; number 4, Brandon; number 5, Jason; number 6, Jess; number 7, Danny; number 8, Kevin; number 9, Anthony; number 10, Liz; number 11, Nash; number 12, Seth; number 13, Aaron; and number 14, Kody. Their uniforms are royal purple and sparkly silver. Buzz calls them by name. To hear Big Earl introduce them, choose Learn football, and then Meet Sona Team.\n\n" +
 "Calling plays\nPress a number to choose a play. You can press it while the voices are still talking. When the other team has the ball, choose a defense.\n\n" +
 "Running with the ball\nTacklers come from the left, from the right, or from the front. Get away from them. Tackler on your left: press the Right arrow. Tackler on your right: press the Left arrow. Tackler in front: press the Up arrow to jump over.\n\n" +
 "Passing\nYou have three receivers: left, middle and right. Listen to them call out. When one says \"I'm open\", throw to that side: Left arrow, Up arrow for the middle, or Right arrow. Do not throw to one who is covered. The Down arrow throws the ball away safely. If you wait too long, you are sacked.\n\n" +
@@ -109,4 +110,4 @@ var HELP_TEXT = "Football with Sona is American football for blind and sighted p
 "Keys during a game\nS: the score, from Big Earl. D: the down, and where the ball is. T: the time left and time outs. C: a cheer from the cheerleaders. R: hear the screen again. P or Escape: pause. Number keys choose plays, and 0 calls a time out. Enter or Space skips the voices.\n\n" +
 "Keys everywhere\nF1: help. F2: the reading voice on or off. F3: sounds on or off. F4: the recorded voices on or off. F5: repeat. Control and 1 to 5 open the tabs.\n\n" +
 "Game settings\nPace: Relaxed waits for you as long as you like. Normal and Fast have a time limit. Difficulty: Rookie, Pro or Legend. The levels have their own difficulty. Style: Play it yourself, or Coach only, where you call the plays and your players do the rest. You can also set how long the game is, how much the commentators talk, and whether a teammate shouts the direction.\n\n" +
-"All teams, players and announcers are made up. The voices were made with a computer voice called Kokoro. The crowd, the cheers and the whistle were recorded at real American football games by Paulmcdonald, elisfkc, Ryan Dickey, SGT Jose Torres Jr and Thalan, and shared under Creative Commons licenses or in the public domain. Those teams have nothing to do with this game.";
+"The other teams, their players and the announcers are made up. The voices were made with a computer voice called Kokoro. The crowd, the cheers and the whistle were recorded at real American football games by Paulmcdonald, elisfkc, Ryan Dickey, SGT Jose Torres Jr and Thalan, and shared under Creative Commons licenses or in the public domain. Those teams have nothing to do with this game.";

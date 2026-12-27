@@ -30,7 +30,13 @@ function hard(st) { return (st.live && st.live.hard) || (st.game && st.game.kind
 // ---- What is heard ------------------------------------------------------------------------------------
 var TALK = [];
 function line(id) { if (LINES[id]) TALK.push({ v: id }); }
-function any(st, group) { var g = GROUPS[group], last = (st.lastSaid = st.lastSaid || {}), n = ri(st, 1, g.length); if (g.length > 1 && last[group] === n) n = n % g.length + 1; last[group] = n; line(group + "_" + n); }
+// st.neutral: the play is about Sona Team, so lines with "he" are left out.
+var HE = /\b(he|him|his|he's|he'll)\b/i;
+function any(st, group) {
+  var g = GROUPS[group], last = (st.lastSaid = st.lastSaid || {}), n = ri(st, 1, g.length), i;
+  if (st.neutral) { for (i = 0; i < g.length && HE.test(g[n - 1]); i++) n = n % g.length + 1; if (HE.test(g[n - 1])) return; last[group] = n; line(group + "_" + n); return; }
+  if (g.length > 1 && last[group] === n) n = n % g.length + 1; last[group] = n; line(group + "_" + n);
+}
 var CHEERS = ["cheer", "cheer2", "cheer3"], cheers = 0;   // three real touchdown crowds take turns
 function snd(name, wait) { if (name === "cheer") name = CHEERS[cheers++ % 3]; TALK.push({ s: name, wait: !!wait }); }
 function color(st, group, chance) { if (st.opts.chatter === "full" && rnd(st) < chance) any(st, group); }
@@ -54,10 +60,21 @@ function nickName(st, k) { return NICKS[nickKey(st, k)]; }
 function fullName(st, k) { return (teamOf(st, k).city + " " + nickName(st, k)).trim(); }
 function stars(t) { return "Running " + t.run + ", passing " + t.pass + ", defense " + t.def + ", kicking " + t.kick + ", out of 5"; }
 function leagueKeys(st) { var a = TEAMS.map(function (t) { return t.k; }); if (st.own) { a = a.filter(function (k) { return k !== st.own.nick; }).slice(0, 15); a.push("own"); } return a; }
-// Sona Team plays against whatever team you choose. If you are Sona Team yourself, there is no rival, and you pick one.
+// Sona Team waits in the Sona Bowl, whatever team you choose. If you are Sona Team yourself, there is no rival, and you pick one.
 function rival(st) { return nickKey(st, st.team) === "sonateam" ? null : "sonateam"; }
-function quickGame(st) { if (rival(st)) return newGame(st, rival(st)); st.page = "quick"; st.pageNo = 0; return view(st); }
+function quickGame(st) { st.page = "quick"; st.pageNo = 0; return view(st); }
 function theyHave(st, k) { return nickKey(st, k) === "sonateam" ? "Sona Team has" : "The " + nickName(st, k) + " have"; }
+
+// ---- The Sona Team players ----------------------------------------------------------------------------
+function isSona(st, i) { return nickKey(st, st.game.t[i]) === "sonateam"; }
+// Buzz names a player of team i, when that is Sona Team. Says whether that happened. The captains throw the ball.
+function named(st, i, what) {
+  if (!isSona(st, i)) return false;
+  var n = PASSER[what] ? ri(st, 0, 1) : ri(st, 0, ROSTER.length - 1);
+  if (!PASSER[what] && n === st.lastWho) n = (n + 1) % ROSTER.length;
+  st.lastWho = n; st.game.who = n; line("p_x_" + what + "_" + ROSTER[n][0].toLowerCase()); return true;
+}
+function rosterText() { return ROSTER.map(function (r, i) { return "Number " + (i + 1) + ", " + r[0] + (r[1] ? ", " + r[1] : "") + "."; }).join("\n"); }
 
 // ---- Badges -------------------------------------------------------------------------------------------
 function award(st, id) { if (st.badges.indexOf(id) >= 0) return; st.badges.push(id); (st.newBadges = st.newBadges || []).push(id); }
@@ -70,7 +87,7 @@ function newGame(st, opp, kind) {
     stat: [0, 1].map(function () { return { run: 0, pass: 0, first: 0, turn: 0, sacks: 0, tds: 0, pen: 0 }; }) };
   st.page = "toss"; TALK = [];
   line(kind === "bowl" ? "p_bowl_1" : ""); if (kind === "playoff") line("p_playoff_1"); if (!kind || kind === "quick" || kind === "season") any(st, "p_hello");
-  snd("cheer"); color(st, "c_hello", 0.8); line("s_welcome_1"); line("s_" + nickKey(st, st.team)); line("s_" + nickKey(st, opp)); squadGo(st); squad(st, "h_start", 0.4); snd("whistle", true); line("r_toss_1");
+  snd("cheer"); color(st, "c_hello", 0.8); line("s_welcome_1"); line("s_" + nickKey(st, st.team)); line("s_" + nickKey(st, opp)); if (isSona(st, 0) || isSona(st, 1)) line("s_caps_1"); squadGo(st); squad(st, "h_start", 0.4); snd("whistle", true); line("r_toss_1");
   return view(st);
 }
 function toss(st, call) {
@@ -101,16 +118,16 @@ function spend(g, sec) { if (g.q <= 4) g.clock = Math.max(0, g.clock - sec); }
 
 function kickoff(st) {
   var g = st.game, to = 1 - g.kick, r = rnd(st);
-  g.kick = -1; snd("whistle", true); any(st, "p_kickoff"); snd("kick");
+  g.kick = -1; g.who = null; st.neutral = isSona(st, to); snd("whistle", true); any(st, "p_kickoff"); snd("kick");
   if (g.ot) g.ot.had[1 - to] = g.ot.had[1 - to] || g.ot.started; if (g.ot) g.ot.started = true;
   if (r < 0.5) { any(st, "p_touchback"); setBall(g, to, 25); }
-  else if (r < 0.95) { any(st, "p_return"); snd("tackle"); setBall(g, to, ri(st, 18, 37)); spend(g, 6); }
-  else { any(st, "p_bigreturn"); snd(to === 0 ? "cheer" : "groan"); setBall(g, to, ri(st, 48, 72)); spend(g, 9); }
+  else if (r < 0.95) { if (!named(st, to, "ret")) any(st, "p_return"); snd("tackle"); setBall(g, to, ri(st, 18, 37)); spend(g, 6); }
+  else { if (!named(st, to, "retbig")) any(st, "p_bigreturn"); snd(to === 0 ? "cheer" : "groan"); setBall(g, to, ri(st, 48, 72)); spend(g, 9); }
   g.running = false;
 }
 function next(st) {
   var g = st.game, guard = 0;
-  st.live = null;
+  st.live = null; st.neutral = false;
   while (guard++ < 30) {
     if (g.kind === "level" && (g.score[0] !== g.from[0] || g.score[1] !== g.from[1] || g.poss !== g.side || g.clock <= 0)) return driveDone(st);
     // Overtime ends when both teams had a chance, or the defense scored.
@@ -190,7 +207,7 @@ function cpuTry(st) {
   var g = st.game, diff = g.score[1] - g.score[0], two = g.q >= 4 && (diff === -2 || diff === 1 || diff === -5) && rnd(st) < 0.8;
   g.conv = -1; g.kick = 1; spend(g, 0);
   if (two) { any(st, "p_two"); if (rnd(st) < 0.46) { g.score[1] += 2; any(st, "p_twogood"); line("r_twogood_1"); } else { any(st, "p_twobad"); line("r_twobad_1"); } }
-  else if (rnd(st) < 0.94) { g.score[1]++; snd("kick"); any(st, "p_xpgood"); } else { snd("kick"); any(st, "p_xpbad"); snd("cheer"); }
+  else if (rnd(st) < 0.94) { g.score[1]++; snd("kick"); any(st, "p_xpgood"); } else { snd("kick"); if (isSona(st, 1)) line("r_nogood_1"); else any(st, "p_xpbad"); snd("cheer"); }
   scoreTalk(st); if (g.q <= 4) clockTalk(g);
 }
 function snapClock(st) {   // the clock that ran in the huddle
@@ -243,6 +260,7 @@ function pace(st) { return { relaxed: { win: 0, gap: 1.3, call: 2.3, swing: 5.2 
 function weighted(st, list) { var r = rnd(st), i; for (i = 0; i < list.length; i++) { r -= list[i]; if (r < 0) return i; } return list.length - 1; }
 
 function startPlay(st, off, play, def, e, two) {
+  st.game.who = null;
   var L = { off: off, play: play, def: def, e: e, two: !!two, yds: 0, air: 0, t: 0, i: 0, msg: "" };
   any(st, off === 0 ? "q_hut" : "q_opphut"); snd("hit");
   if (st.opts.style === "coach") { autoPlay(st, L); return settle(st, L); }
@@ -367,19 +385,19 @@ function react(st, side, out) {
   if (L.train) {
     L.good = side === L.side; L.got = (L.got || 0) + 1;
     if (!L.good || L.got >= (L.need || 1)) { finish(st, out); return; }
-    L.msg = "He slips away! Stay with him!"; L.phase = "gap"; L.left = pace(st).gap * 0.8; out.msgs.push({ sound: "dodge" }); out.scene = true; return;
+    L.msg = "The runner slips away! Stay close!"; L.phase = "gap"; L.left = pace(st).gap * 0.8; out.msgs.push({ sound: "dodge" }); out.scene = true; return;
   }
   var ok = side === L.side, luck = rnd(st), base = 0.58 - L.e * 0.06 - (hard(st) - 2) * 0.07;
   if (L.kind === "defend") {
     if (ok && quick && luck < 0.07) { L.int = true; finish(st, out); return; }
     if (ok && luck < base + (L.play === "deep" ? 0.2 : 0)) { L.inc = true; L.broken = true; finish(st, out); return; }
     if (!ok && luck < { quick: 0.18, medium: 0.28, deep: 0.55, fake: 0.28 }[L.play] - L.e * 0.03) { L.inc = true; finish(st, out); return; }
-    L.caught = true; L.yds = L.air; L.msg = "He caught it! Tackle him!"; out.msgs.push({ sound: "catch" }); L.kind = "tackle"; L.i = 1; L.k = 3; L.phase = "gap"; L.left = pace(st).gap; out.scene = true;
+    L.caught = true; L.yds = L.air; L.msg = "Caught! Make the tackle!"; out.msgs.push({ sound: "catch" }); L.kind = "tackle"; L.i = 1; L.k = 3; L.phase = "gap"; L.left = pace(st).gap; out.scene = true;
     if (L.two || (st.game && !L.practice && st.game.ball + L.yds >= 100)) finish(st, out);
     return;
   }
   if (ok && luck < base + 0.08) { L.yds += L.i ? 0 : ri(st, -1, 2); finish(st, out); return; }
-  L.yds += [ri(st, 2, 4), ri(st, 3, 6), rnd(st) < 0.3 ? ri(st, 12, 45) : ri(st, 5, 11)][clamp(L.i, 0, 2)]; L.i++; L.msg = ok ? "He slips out of your tackle!" : "He gets past you!"; out.msgs.push({ sound: "dodge" }); out.scene = true;
+  L.yds += [ri(st, 2, 4), ri(st, 3, 6), rnd(st) < 0.3 ? ri(st, 12, 45) : ri(st, 5, 11)][clamp(L.i, 0, 2)]; L.i++; L.msg = ok ? "The runner slips out of your tackle!" : "The runner gets past you!"; out.msgs.push({ sound: "dodge" }); out.scene = true;
   if (L.i >= L.k || (st.game && !L.practice && st.game.ball + L.yds >= 100)) { finish(st, out); return; }
   L.phase = "gap"; L.left = pace(st).gap * 0.8;
 }
@@ -402,38 +420,39 @@ function settle(st, L) {
   if (L.kind === "kick") { doKick(st, L); return next(st); }
   if (L.two) { twoDone(st, L); return next(st); }
   var g = st.game, o = L.off, d = 1 - o, me = o === 0, s = g.stat[o], pass = isPass(L.play), good = me ? "cheer" : "groan", bad = me ? "groan" : "cheer", y = Math.round(L.yds), at;
-  st.live = null; spend(g, 6); g.running = true;
+  st.live = null; spend(g, 6); g.running = true; st.neutral = isSona(st, o);
   if (L.sack) {
-    y = -ri(st, 4, 9); snd("tackle"); any(st, "p_sack"); snd(bad); g.stat[d].sacks++; if (!me) { st.stats.sacks++; award(st, "sack"); } s.pass += y;
+    y = -ri(st, 4, 9); snd("tackle"); if (!named(st, o, "sacked") && !named(st, d, "sackby")) any(st, "p_sack"); snd(bad); g.stat[d].sacks++; if (!me) { st.stats.sacks++; award(st, "sack"); } s.pass += y;
     if (g.ball + y <= 0) return safety(st, o);
     line("p_loss_" + -y); g.ball += y; color(st, "c_sack", 0.4); return down(st, 0);
   }
   if (L.int) {
-    any(st, "p_int"); snd(bad); s.turn++; if (!me) { st.stats.ints++; award(st, "pick"); squad(st, "h_stop", 0.5); }
+    if (!named(st, d, "int")) any(st, "p_int"); snd(bad); s.turn++; if (!me) { st.stats.ints++; award(st, "pick"); squad(st, "h_stop", 0.5); }
     at = clamp(g.ball + (L.air || airYards(st, L.play)), 1, 105); var spot = 100 - at, ret = ri(st, 0, 14) + (rnd(st) < 0.06 ? 90 : 0);
     if (spot < 0) { spot = 20; ret = 0; }
     change(st, d, spot);
-    if (spot + ret >= 100) { any(st, "p_tddef"); return touchdown(st, d, true); }
+    if (spot + ret >= 100) { if (!named(st, d, "tddef")) { st.neutral = false; any(st, "p_tddef"); } return touchdown(st, d, true); }
     snd("whistle", true); setBall(g, d, spot + ret); g.running = false; color(st, "c_turnover", 0.7); return next(st);
   }
-  if (L.away) { any(st, "p_away"); g.running = false; return down(st, 0); }
+  if (L.away) { if (!named(st, o, "away")) any(st, "p_away"); g.running = false; return down(st, 0); }
   if (L.inc) {
-    any(st, L.broken ? "p_broken" : "p_incomplete"); g.running = false;
+    if (!(L.broken && named(st, d, "knock")) && !named(st, o, "miss")) any(st, L.broken ? "p_broken" : "p_incomplete"); g.running = false;
     if (rnd(st) < 0.05) { flag(st, "interference", o, 15, true); return next(st); }
     color(st, L.broken ? "c_hold" : "c_incomplete", 0.25); return down(st, 0);
   }
   // A run or a catch.
-  if (y < 0 && rnd(st) < 0.06) { snd("tackle"); any(st, "p_runloss"); snd("whistle", true); any(st, "p_flag"); line("r_decline_1"); line("p_loss_" + -y); if (g.ball + y > 0) { g.ball += y; s.run += y; return next(st, ++g.down > 4 ? over(st) : 0); } }
+  if (y < 0 && rnd(st) < 0.06) { snd("tackle"); if (!named(st, o, "loss")) any(st, "p_runloss"); snd("whistle", true); any(st, "p_flag"); line("r_decline_1"); line("p_loss_" + -y); if (g.ball + y > 0) { g.ball += y; s.run += y; return next(st, ++g.down > 4 ? over(st) : 0); } }
   if (g.ball + y >= 100) {
     y = 100 - g.ball; if (pass) s.pass += y; else s.run += y; records(st, me, pass, y);
-    any(st, pass ? "p_tdpass" : "p_tdrun"); return touchdown(st, o, false);
+    if (!named(st, o, pass ? "tdpass" : "tdrun")) any(st, pass ? "p_tdpass" : "p_tdrun"); return touchdown(st, o, false);
   }
   if (g.ball + y <= 0) { snd("tackle"); return safety(st, o); }
   if (y >= 5 && rnd(st) < 0.018) { snd("tackle"); flag(st, "holding", o, -10); return next(st); }
-  snd("tackle"); any(st, pass ? (y >= 20 ? "p_passbig" : y >= 9 ? "p_passmid" : "p_passshort") : y < 0 ? "p_runloss" : y <= 1 ? "p_runstuff" : y >= 12 ? "p_runbig" : "p_runmid");
+  snd("tackle"); if (!named(st, o, pass ? (y >= 20 ? "big" : y >= 9 ? "mid" : "short") : y < 0 ? "loss" : y <= 1 ? "stuff" : y >= 12 ? "runbig" : "run")) any(st, pass ? (y >= 20 ? "p_passbig" : y >= 9 ? "p_passmid" : "p_passshort") : y < 0 ? "p_runloss" : y <= 1 ? "p_runstuff" : y >= 12 ? "p_runbig" : "p_runmid");
+  if (rnd(st) < 0.5) named(st, d, "tackle");
   if (y >= 12) snd(good);
   if (rnd(st) < (L.hit ? 0.028 : 0.012)) {
-    any(st, "p_fumble"); snd(bad); if (!me) squad(st, "h_stop", 0.5); s.turn++; if (pass) s.pass += y; else s.run += y;
+    if (!named(st, d, "fum")) any(st, "p_fumble"); snd(bad); if (!me) squad(st, "h_stop", 0.5); s.turn++; if (pass) s.pass += y; else s.run += y;
     change(st, d, 100 - (g.ball + y)); g.running = false; color(st, "c_turnover", 0.7); return next(st);
   }
   line(y < 0 ? "p_loss_" + -y : "p_gain_" + y); g.ball += y; if (pass) s.pass += y; else s.run += y; records(st, me, pass, y);
@@ -471,7 +490,7 @@ function kickDist(g) { return 117 - g.ball; }
 function tol(st, dist, h) { return clamp(0.8 - (dist - 18) * 0.0125, 0.14, 0.8) + (teamOf(st, st.team).kick - 3) * 0.035 - ((h || hard(st)) - 2) * 0.06; }
 function startKick(st, dist, xp) {
   var L = { kind: "kick", off: 0, dist: dist, xp: xp, t: 0, x: -1, step: -1, swing: pace(st).swing, msg: "Press Space when the tone is in the middle." };
-  if (!xp) { line("p_fg_" + clamp(dist, 18, 65)); squad(st, "h_kick", 0.4); }
+  st.game.who = null; if (!xp) { line("p_fg_" + clamp(dist, 18, 65)); named(st, 0, "kick"); squad(st, "h_kick", 0.4); }
   if (st.opts.style === "coach") { L.err = 0; L.auto = true; return settle(st, L); }
   st.live = L; st.page = "live"; return view(st);
 }
@@ -480,7 +499,7 @@ function doKick(st, L) {
   st.live = null; any(st, "p_snap"); if (L.auto) snd("kick");
   if (L.auto) { ok = rnd(st) < (L.xp ? 0.95 : kickOdds(st, st.team, L.dist)); if (rnd(st) < 0.5) side = "p_left"; else side = "p_right"; } else ok = Math.abs(L.err) <= tol(st, L.dist);
   if (short) ok = false;
-  if (L.xp) { g.conv = -1; g.kick = 0; if (ok) { g.score[0]++; any(st, "p_xpgood"); snd("cheer"); line("r_good_1"); } else { any(st, "p_xpbad"); snd("groan"); line("r_nogood_1"); } scoreTalk(st); if (g.q <= 4) clockTalk(g); return; }
+  if (L.xp) { g.conv = -1; g.kick = 0; if (ok) { g.score[0]++; any(st, "p_xpgood"); snd("cheer"); line("r_good_1"); } else { if (!isSona(st, 0)) any(st, "p_xpbad"); snd("groan"); line("r_nogood_1"); } scoreTalk(st); if (g.q <= 4) clockTalk(g); return; }
   spend(g, 5); g.running = false; kickResult(st, 0, ok, short, side, L.dist);
 }
 function kickResult(st, team, ok, short, side, dist) {
@@ -492,13 +511,13 @@ function kickResult(st, team, ok, short, side, dist) {
 }
 function fieldGoalAuto(st, team) {
   var g = st.game, dist = kickDist(g), ok = rnd(st) < kickOdds(st, g.t[team], dist);
-  line("p_fg_" + clamp(dist, 18, 65)); any(st, "p_snap"); snd("kick"); spend(g, 5); g.running = false; kickResult(st, team, ok, false, rnd(st) < 0.5 ? "p_left" : "p_right", dist);
+  line("p_fg_" + clamp(dist, 18, 65)); named(st, team, "kick"); any(st, "p_snap"); snd("kick"); spend(g, 5); g.running = false; kickResult(st, team, ok, false, rnd(st) < 0.5 ? "p_left" : "p_right", dist);
 }
 function punt(st) {
   var g = st.game, o = g.poss, len = ri(st, 36, 52), at = g.ball + len;
-  any(st, "p_punt"); snd("kick"); spend(g, 9);
+  g.who = null; if (!named(st, o, "punt")) any(st, "p_punt"); snd("kick"); spend(g, 9);
   if (at >= 100) { any(st, "p_touchback"); change(st, 1 - o, 20); }
-  else { var ret = ri(st, 0, 11) + (rnd(st) < 0.04 ? 25 : 0); if (ret > 3) { any(st, "p_return"); snd("tackle"); } change(st, 1 - o, clamp(100 - at + ret, 3, 97)); }
+  else { var ret = ri(st, 0, 11) + (rnd(st) < 0.04 ? 25 : 0); if (ret > 3) { if (!named(st, 1 - o, "ret")) any(st, "p_return"); snd("tackle"); } change(st, 1 - o, clamp(100 - at + ret, 3, 97)); }
   g.running = false; color(st, "c_punt", 0.2);
 }
 
@@ -506,7 +525,6 @@ function punt(st) {
 function newSeason(st) {
   var keys = leagueKeys(st), i, j, t, a, weeks = [];
   for (i = keys.length - 1; i > 0; i--) { j = ri(st, 0, i); t = keys[i]; keys[i] = keys[j]; keys[j] = t; }
-  if (rival(st)) [[st.team, 0], [rival(st), 15]].forEach(function (x) { var at = keys.indexOf(x[0]), was = keys[x[1]]; keys[x[1]] = x[0]; keys[at] = was; });   // the first game is against Sona Team
   for (i = 0; i < 8; i++) { a = []; for (j = 0; j < 8; j++) a.push([keys[j], keys[15 - j]]); weeks.push(a); keys.splice(1, 0, keys.pop()); }
   var rec = {}; keys.forEach(function (k) { rec[k] = [0, 0, 0]; });
   st.season = { weeks: weeks, week: 0, rec: rec, stage: "season", bracket: null, over: false, note: "", team: st.team };
@@ -545,7 +563,7 @@ function seasonResult(st, won) {
   if (s.stage === "bowl") { s.over = true; s.note = "You are the Sona Bowl champions!"; st.stats.seasons++; st.stats.titles++; award(st, "champ"); any(st, "p_champs"); snd("cheer"); return; }
   s.bracket.forEach(function (m) { if (m[0] === s.team || m[1] === s.team) winners.push(s.team); else if (rival(st) && m.indexOf(rival(st)) >= 0) winners.push(rival(st)); else { var r = simGame(st, m[0], m[1]); winners.push(r[0] > r[1] ? m[0] : m[1]); } });
   s.bracket = []; for (var i = 0; i < winners.length; i += 2) s.bracket.push([winners[i], winners[i + 1]]);
-  s.stage = s.stage === "quarter" ? "semi" : "bowl"; s.note = "You won! Next: " + STAGES[s.stage] + ".";
+  s.stage = s.stage === "quarter" ? "semi" : "bowl"; if (s.stage === "bowl" && rival(st)) s.bracket = [[s.team, rival(st)]]; s.note = "You won! Next: " + STAGES[s.stage] + ".";
 }
 
 // ---- Practice -----------------------------------------------------------------------------------------
@@ -633,7 +651,7 @@ function tryDone(st, L) {   // a try on the field
   if (run) { ok = !L.hit; snd(ok ? "cheer" : "tackle"); text = ok ? "You got away from " + (L.k === 1 ? "the tackler." : "all " + L.k + " tacklers.") : "Tackled." + (L.k > 1 ? " You got away from " + L.i + " of " + L.k + "." : ""); }
   else if (pass) { ok = !!L.good; snd(ok ? "cheer" : L.sack ? "tackle" : "groan"); text = ok ? "Caught!" : L.sack ? "Sacked. You waited too long." : L.away ? "You threw it away. That is safe, but here we want a catch." : L.int ? "Intercepted." : "Not caught."; }
   else if (d === "kick") { ok = Math.abs(L.err) <= tol(st, L.dist, L.hard); snd(ok ? "cheer" : "groan"); text = ok ? "Good, from " + L.dist + " yards!" : "Wide to the " + (L.err < 0 ? "left" : "right") + ". You kicked while the tone was too far " + (L.err < 0 ? "left." : "right."); }
-  else { ok = !!L.good; snd(ok && d === "tackle" ? "tackle" : ok ? "cheer" : "groan"); text = d === "tackle" ? (ok ? "You tackled him!" : "He got away.") : ok ? "You knocked the ball down!" : "He caught it."; }
+  else { ok = !!L.good; snd(ok && d === "tackle" ? "tackle" : ok ? "cheer" : "groan"); text = d === "tackle" ? (ok ? "You made the tackle!" : "The runner got away.") : ok ? "You knocked the ball down!" : "He caught it."; }
   any(st, ok ? "k_yes" : "k_miss_" + (run ? "run" : pass ? "pass" : d));
   return scoreTry(st, ok, text);
 }
@@ -686,7 +704,7 @@ function openLevel(st, k, n) {
 }
 // The last minutes of a close game. Your own game waits in st.kept.
 function startDrive(st, n) {
-  var s = Math.floor(n / 10), score = LEVEL_KINDS.f[n % 10][0] === "score", opp = rival(st) || pick(st, leagueKeys(st).filter(function (k) { return k !== st.team; }));
+  var s = Math.floor(n / 10), score = LEVEL_KINDS.f[n % 10][0] === "score", opp = (s === 4 && rival(st)) || pick(st, leagueKeys(st).filter(function (k) { return k !== st.team; }));
   st.kept = st.game; st.live = null;
   st.game = { t: [st.team, opp], kind: "level", hard: 1 + s * 0.4, side: score ? 0 : 1, score: score ? [14, 17] : [17, 14], q: 4, clock: score ? 200 - s * 15 : 150 + s * 15, poss: score ? 0 : 1, ball: score ? 72 - s * 10 : 40 + s * 6, down: 1, first: 0, to: [3, 1], opener: 0, kick: -1, conv: -1, running: false, ot: null, done: false, half: null, fresh: true, warned: false,
     stat: [0, 1].map(function () { return { run: 0, pass: 0, first: 0, turn: 0, sacks: 0, tds: 0, pen: 0 }; }) };
@@ -776,7 +794,7 @@ function teamPages(st, title, prompt, fn, skip, extra, back) {
   cs.push(ch("More teams", function () { st.pageNo = p + 1; return view(st); })); if (extra) cs.push(extra);
   return { title: title, text: prompt + " Page " + (p + 1) + " of " + Math.ceil(keys.length / per) + ".", choices: cs, back: back };
 }
-function choose(st, k) { st.team = k; st.season = null; st.game = null; st.live = null; st.page = "hub"; line("p_team_" + nickKey(st, k)); snd("cheer"); st.note = "You are now the coach of " + (k === "sonateam" ? "" : "the ") + fullName(st, k) + "." + (rival(st) ? " You play against Sona Team." : "") + (st.stats.games || campCount(st).passed ? "" : " New to football? Try training camp first: it is number 3."); return view(st); }
+function choose(st, k) { st.team = k; st.season = null; st.game = null; st.live = null; st.page = "hub"; line("p_team_" + nickKey(st, k)); snd("cheer"); st.note = "You are now the coach of " + (k === "sonateam" ? "" : "the ") + fullName(st, k) + "." + (rival(st) ? " In the Sona Bowl you will play against Sona Team." : "") + (st.stats.games || campCount(st).passed ? "" : " New to football? Try training camp first: it is number 3."); return view(st); }
 function view(st) {
   var scr = screen(st), talk = take(), t = talkText(talk), badge = badgeText(st);
   if (scr.prompt === undefined) scr.prompt = scr.text;
@@ -792,19 +810,19 @@ function screen(st) {
   if (!st.name) return { title: "Welcome, coach", text: "Welcome to Football with Sona! You are the coach, and you play on the field too. What is your name?", choices: [], input: { label: "Your name", go: function (v) { st.name = String(v).trim().slice(0, 24) || "Coach"; st.page = "teams"; st.note = "Welcome, Coach " + st.name + "!"; return view(st); } } };
   if (!st.team && st.page !== "teams" && st.page.indexOf("own") !== 0) st.page = "teams";
   switch (st.page) {
-  case "teams": return teamPages(st, "Choose your team", "Choose your team. It plays against Sona Team. If you choose Sona Team, you pick the other team. Strengths go from 1 to 5.", function (k) { return choose(st, k); }, null, ch(st.own ? "Change my own team" : "Make my own team", go(st, "own1")), st.team ? hub : null);
+  case "teams": return teamPages(st, "Choose your team", "Choose your team. In the Sona Bowl, every team has to play against Sona Team. Strengths go from 1 to 5.", function (k) { return choose(st, k); }, null, ch(st.own ? "Change my own team" : "Make my own team", go(st, "own1")), st.team ? hub : null);
   case "own1": return { title: "Make my own team", text: "What city or place is your team from?", choices: [], input: { label: "City or place", go: function (v) { st.making = { city: String(v).trim().slice(0, 24) || "Hometown" }; st.page = "own2"; st.pageNo = 0; return view(st); } }, back: go(st, "teams") };
   case "own2": cs = Object.keys(NICKS); i = st.pageNo % 4; return { title: "Team name", text: "Choose a name for the team from " + st.making.city + ". The announcers will say it. Page " + (i + 1) + " of 4.", choices: cs.slice(i * 8, i * 8 + 8).map(function (k) { return ch(NICKS[k], function () { st.making.nick = k; st.page = "own3"; return view(st); }); }).concat([ch("More names", function () { st.pageNo = i + 1; return view(st); })]), back: go(st, "own1") };
   case "own3": return { title: "Team colors", text: "Choose your team colors.", choices: COLORS.map(function (c) { return ch(c[0], function () { st.making.look = c[0].toLowerCase(); st.making.c1 = c[1]; st.making.c2 = c[2]; st.page = "own4"; return view(st); }); }), back: go(st, "own2") };
   case "own4": return { title: "What is your team good at?", text: "What is your team good at?", choices: STYLES.map(function (s) { return ch(s[0], function () { var m = st.making; m.k = "own"; m.run = s[1]; m.pass = s[2]; m.def = s[3]; m.kick = s[4]; st.own = m; delete st.making; award(st, "own"); return choose(st, "own"); }); }), back: go(st, "own3") };
   case "hub":
     cs = [];
-    cs.push(g && !g.done ? ch("Go on with your game: " + scoreText(st), function () { st.page = "resume"; return view(st); }) : ch(rival(st) ? "Quick game against Sona Team" : "Quick game", function () { return quickGame(st); }));
+    cs.push(g && !g.done ? ch("Go on with your game: " + scoreText(st), function () { st.page = "resume"; return view(st); }) : ch("Quick game", function () { return quickGame(st); }));
     cs.push(ch(st.season && !st.season.over ? "Season: " + (st.season.stage === "season" ? "week " + (st.season.week + 1) + " of 8" : STAGES[st.season.stage]) : "Start a season", function () { if (!st.season || st.season.over) newSeason(st); st.page = "season"; return view(st); }));
     cs.push(ch("Training camp with Coach Pepper: " + campCount(st).passed + " of 10 lessons passed", go(st, "camp")), ch("Cheer training with Captain Joy: " + campCount(st, SQUAD).passed + " of 5 lessons passed", go(st, "squad")), ch("Practice field: one skill, as many tries as you like", go(st, "practice")), ch("Learn football: the rules and the sounds", go(st, "learn")), ch("Levels: football " + levelCount(st, "f").passed + " of 50, cheering " + levelCount(st, "c").passed + " of 50", go(st, "levels")), ch("Game settings", go(st, "opts")), ch("Change my team", go(st, "teams")), ch("My records and badges", go(st, "records")));
     return { title: "Locker room", text: "Coach " + st.name + ", " + fullName(st, st.team) + ". Wins " + st.stats.wins + ", losses " + st.stats.losses + ".", prompt: "Locker room. Choose what to do.", choices: cs };
   case "resume": st.page = st.live ? "pause" : g.conv === 0 ? "conv" : g.resume || "call"; return screen(st);
-  case "quick": return { title: "Quick game", text: "Who will you play?", choices: [ch("Surprise me", function () { return newGame(st, pick(st, leagueKeys(st).filter(function (k) { return k !== st.team; }))); }), ch("Choose the other team", go(st, "opp"))], back: hub };
+  case "quick": return { title: "Quick game", text: "Who will you play?", choices: [ch("Surprise me", function () { return newGame(st, pick(st, leagueKeys(st).filter(function (k) { return k !== st.team; }))); }), ch("Choose the other team", go(st, "opp"))].concat(rival(st) ? [ch("Play against Sona Team", function () { return newGame(st, rival(st)); })] : []), back: hub };
   case "opp": return teamPages(st, "Choose the other team", "Who will you play against?", function (k) { return newGame(st, k); }, st.team, null, go(st, "quick"));
   case "toss": g.resume = "toss"; return { title: "Coin toss", text: "Heads or tails?", choices: [ch("Heads", function () { delete g.resume; return toss(st, "heads"); }), ch("Tails", function () { delete g.resume; return toss(st, "tails"); })], back: go(st, "pause") };
   case "call": return callScreen(st);
@@ -812,7 +830,7 @@ function screen(st) {
   case "live": return liveScreen(st);
   case "half": g.resume = "half"; return { title: "Halftime", text: scoreText(st) + ".\n" + statText(st), prompt: "Halftime. Press 1 to start the second half.", choices: [ch("Start the second half", function () { delete g.resume; g.q = 3; g.clock = o.qlen * 60; g.to = [3, 3]; g.kick = g.opener; g.running = false; g.warned = false; any(st, "p_second"); return next(st); })].concat(o.squad ? [ch("Do the halftime show with the cheerleaders", function () { return startRoutine(st, "show", 4, true); })] : []), back: go(st, "pause") };
   case "pause": return { title: "Paused", text: "The game is paused. " + (g && !(st.live && st.live.practice) ? scoreText(st) + ". " + clockText(g) + "." : ""), choices: st.live && st.live.practice ? [ch("Go on", go(st, "live")), ch(st.live.show ? "Leave the show" : st.live.train && st.train.lvk ? "Leave this level" : st.live.train ? "Leave this lesson" : "Leave practice", function () { if (!st.live.show && st.live.train && st.train.lvk) return leaveLevel(st); st.page = st.live.show ? "half" : st.live.train ? (isSquad(st.live.drill) ? "squad" : "camp") : "practice"; st.live = null; return view(st); })] :
-    [ch("Go on with the game", function () { st.page = st.live ? "live" : g.conv === 0 ? "conv" : g.resume || "call"; return view(st); }), ch("Hear the game numbers", function () { return note(st, statText(st)); }), ch("Game settings", go(st, "opts")), g.kind === "level" ? ch("Leave this level", function () { return leaveLevel(st); }) : ch("Go to the locker room. Your game is saved.", hub)], back: function () { st.page = st.live ? "live" : g && g.conv === 0 ? "conv" : g && g.resume || "call"; return view(st); } };
+    [ch("Go on with the game", function () { st.page = st.live ? "live" : g.conv === 0 ? "conv" : g.resume || "call"; return view(st); }), ch("Hear the game numbers", function () { return note(st, statText(st)); }), ch("Game settings", go(st, "opts")), ch("Meet Sona Team: all " + ROSTER.length + " players", function () { return meet(st, "pause"); }), g.kind === "level" ? ch("Leave this level", function () { return leaveLevel(st); }) : ch("Go to the locker room. Your game is saved.", hub)], back: function () { st.page = st.live ? "live" : g && g.conv === 0 ? "conv" : g && g.resume || "call"; return view(st); } };
   case "final":
     var season = g.kind !== "quick"; return { title: "Final score", text: scoreText(st) + ".\n" + (g.score[0] > g.score[1] ? "You won!" : "You lost this one. Good try, coach.") + (season && st.season ? " " + st.season.note : "") + "\n" + statText(st), prompt: (g.score[0] > g.score[1] ? "You won! " : "You lost this one. Good try, coach. ") + (season && st.season ? st.season.note : ""), choices: [season ? ch("Go to the season page", go(st, "season")) : ch("Play again", function () { return quickGame(st); }), ch("Locker room", hub)], back: hub };
   case "season": return seasonScreen(st);
@@ -820,7 +838,8 @@ function screen(st) {
   case "camp": case "squad": case "lessonstart": case "question": case "nexttry": case "lessondone": return campScreen(st);
   case "practice": st.inRow = 0; return { title: "Practice field", text: "What do you want to practice?", choices: DRILLS.map(function (d) { return ch(d[1], function () { return startDrill(st, d[0]); }); }), back: hub };
   case "drilldone": return { title: "Practice field", text: "Again?", choices: [ch("Again", function () { return startDrill(st, st.drill); }), ch("Practice something else", go(st, "practice")), ch("Locker room", hub)], back: go(st, "practice") };
-  case "learn": return { title: "Learn the rules", text: "Choose something to learn.", choices: LEARN.map(function (l, n) { return ch(l[0], function () { st.page = "lesson"; st.pageNo = n; return view(st); }); }).concat([ch("Learn the sounds of the game", go(st, "sounds"))]), back: hub };
+  case "learn": return { title: "Learn the rules", text: "Choose something to learn.", choices: LEARN.map(function (l, n) { return ch(l[0], function () { st.page = "lesson"; st.pageNo = n; return view(st); }); }).concat([ch("Learn the sounds of the game", go(st, "sounds")), ch("Meet Sona Team: all " + ROSTER.length + " players", function () { return meet(st, "learn"); })]), back: hub };
+  case "meet": return { title: "Meet Sona Team", text: rosterText(), prompt: "That is the complete Sona Team.", choices: [ch("Hear them again", function () { return meet(st, st.meetFrom); }), ch("Back", go(st, st.meetFrom || "learn"))], back: go(st, st.meetFrom || "learn") };
   case "levels": case "stages": case "levellist": return levelScreen(st);
   case "lesson": i = st.pageNo % LEARN.length; return { title: LEARN[i][0], text: LEARN[i][1], choices: [ch(i + 1 < LEARN.length ? "Next: " + LEARN[i + 1][0] : "Start again", function () { st.pageNo = (i + 1) % LEARN.length; return view(st); }), ch("Back to the list", go(st, "learn"))], back: go(st, "learn") };
   case "sounds": return { title: "Learn the sounds", text: "Choose a sound to hear it. Use headphones or two speakers to hear left and right.", choices: SOUND_LESSONS.map(function (x) { return ch(x[1], function () { snd(x[0], true); st.note = x[1]; return view(st); }); }), back: go(st, "learn") };
@@ -829,6 +848,7 @@ function screen(st) {
   }
   st.page = "hub"; return screen(st);
 }
+function meet(st, from) { st.meetFrom = from; st.page = "meet"; line("s_meetall_1"); ROSTER.forEach(function (r) { line("s_meet_" + r[0].toLowerCase()); }); snd("cheer"); return view(st); }
 function twoTry(st, play) { any(st, "p_two"); var g = st.game; g.ball = 98; g.first = 100; return startPlay(st, 0, play, cpuDefense(st), edgeOf(st, 0, play, "balanced", play === "quick") - 0.3, true); }
 function callScreen(st) {
   var g = st.game, cs, info = (g.kind === "level" ? lessonOf(st.train.id).name + ". " + (g.side ? "Don't let them score. " : "A touchdown wins. A field goal ties. ") : "") + scoreText(st) + ". " + clockText(g) + ".\n" + whereText(st), dist = kickDist(g), pause = go(st, "pause");
@@ -886,8 +906,11 @@ function fieldOps(st, W, H) {
     T("#ffffff", 8, top * 0.62, big, NICKS[nickKey(st, g.t[0])] + " " + g.score[0], "left"); T("#ffffff", W - 8, top * 0.62, big, g.score[1] + " " + NICKS[nickKey(st, g.t[1])], "right");
     T("#ffe066", W / 2, top * 0.62, big * 0.9, g.q > 4 ? "OT" : "Q" + g.q + "  " + Math.floor(g.clock / 60) + ":" + ("0" + Math.floor(g.clock % 60)).slice(-2));
   } else T("#ffe066", W / 2, top * 0.62, big, L && L.show ? "Halftime show" : L && L.hard ? "Level " + (st.train.lv + 1) + (L.twist ? ": " + { mirror: "mirror", back: "backwards" }[L.twist] : "") : L && L.kind === "cheer" ? "Cheer training" : L && L.train ? "Training camp" : "Practice field");
+  // Sona Team's silver sparkles: little white stars, in new places after every play.
+  var spark = function (a, b, z) { R("#ffffff", a - z, b - z * 0.16, z * 2, z * 0.32); R("#ffffff", a - z * 0.16, b - z, z * 0.32, z * 2); };
+  var glitter = function (t, a, w) { if (t.k === "sonateam") for (var n = 0; n < 16; n++) { var u = Math.abs(Math.sin(n * 12.9 + st.seed % 997)), v = (n + 0.5) / 16; if (n % 2) R(t.c2, a + u * w * 0.8, top + fh * v, w * 0.1, w * 0.1); spark(a + w * (0.12 + 0.76 * u), top + fh * v, w * (n % 3 ? 0.07 : 0.13)); } };
   for (i = 0; i < 10; i++) R(i % 2 ? "#2e8b3d" : "#277a35", x(i * 10), top, x(10) - x(0) + 1, fh);
-  R(me.c1, 0, top, e, fh); R(op.c1, W - e, top, e, fh);
+  R(me.c1, 0, top, e, fh); R(op.c1, W - e, top, e, fh); glitter(me, 0, e); glitter(op, W - e, e);
   for (i = 0; i <= 10; i++) { R("#ffffff", x(i * 10) - 1, top, 2, fh); if (i > 0 && i < 10) { T("#ffffff", x(i * 10), top + fh * 0.2, big * 0.7, String(i > 5 ? 100 - i * 10 : i * 10)); } }
   var ball = pr ? 50 : g.poss === 0 ? g.ball : 100 - g.ball, dir = pr || (L ? L.off === 0 : g.poss === 0) ? 1 : -1, mid = top + fh * (st.opts.squad && !pr && !(L && st.page === "live") ? 0.5 : 0.6);
   if (!pr && g.first < 100) R("#ffd400", x(g.poss === 0 ? g.first : 100 - g.first) - 2, top, 4, fh);
@@ -899,6 +922,7 @@ function fieldOps(st, W, H) {
     R(skin, cx - s * 0.1, y0 + s * 0.7, s * 0.07, s * 0.3); R(skin, cx + s * 0.03, y0 + s * 0.7, s * 0.07, s * 0.3);
     R(me.c1, cx - s * 0.12, y0 + s * 0.27, s * 0.24, s * 0.28); R(me.c2, cx - s * 0.17, y0 + s * 0.53, s * 0.34, s * 0.2); C(skin, cx, y0 + s * 0.14, s * 0.12, "#3b2410");
     C(me.c2, cx + p[0] * s, y0 + p[1] * s, s * 0.12, me.c1); C(me.c2, cx + p[2] * s, y0 + p[3] * s, s * 0.12, me.c1);
+    if (me.k === "sonateam") { spark(cx + p[0] * s, y0 + p[1] * s, s * 0.08); spark(cx + p[2] * s, y0 + p[3] * s, s * 0.08); spark(cx + s * 0.04, y0 + s * 0.38, s * 0.06); }
   };
   if (L && L.kind === "cheer" && st.page === "live") {
     for (i = 0; i < 5; i++) leader(W * (0.18 + i * 0.16), H - big * 2.1, fh * 0.58, L.now, i);
@@ -907,8 +931,9 @@ function fieldOps(st, W, H) {
   }
   if (st.opts.squad && !pr && !(L && st.page === "live")) for (i = 0; i < 6; i++) leader(W * (0.3 + i * 0.08), H - 3, fh * 0.2, st.pom ? "m" : "", i);
   var off = dir > 0 ? me : op, dee = dir > 0 ? op : me;
-  if (!live) for (i = -2; i <= 2; i++) { C(off.c1, at - dir * r * 2, mid + i * r * 2.6, r, off.c2); C(dee.c1, at + dir * r * 2, mid + i * r * 2.6, r, dee.c2); }
+  if (!live) for (i = -2; i <= 2; i++) { C(off.c1, at - dir * r * 2, mid + i * r * 2.6, r, off.c2); C(dee.c1, at + dir * r * 2, mid + i * r * 2.6, r, dee.c2); if (off.k === "sonateam") spark(at - dir * r * 2 + r * 0.3, mid + i * r * 2.6 - r * 0.3, r * 0.5); if (dee.k === "sonateam") spark(at + dir * r * 2 + r * 0.3, mid + i * r * 2.6 - r * 0.3, r * 0.5); }
   C("#8b4513", at, mid, r * 0.75, "#ffffff");
+  if (!pr && !live && g.who >= 0 && g.who !== null && ROSTER[g.who]) { var tag = "#" + (g.who + 1) + " " + ROSTER[g.who][0], tw = big * (tag.length * 0.62 + 0.6), tx = clamp(at, tw / 2, W - tw / 2); R("#000000", tx - tw / 2, top + fh * 0.03, tw, big * 1.25); T("#ffe066", tx, top + fh * 0.03 + big * 0.95, big, tag); }
   if (live) {
     // Big signs across the field: left of the picture is Left, the middle is Up, the right is Right.
     var pos = { l: W * 0.17, m: W * 0.5, r: W * 0.83 }, y = top + fh * 0.5, s;

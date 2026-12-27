@@ -17,7 +17,7 @@ part, parts = (int(sys.argv[3]), int(sys.argv[4])) if len(sys.argv) > 4 else (0,
 os.makedirs(out, exist_ok=True)
 R = 48000
 # Lines that are shouted: a little faster and higher than plain talk.
-LOUD = re.compile(r"^p_(td|win|runbig|passbig|int|fumble|sack|tdrun|tdpass|tddef|bigreturn|broken|twogood|champs|bowl|ot|safety|runloss|downs)_|^p_final|^p_good")
+LOUD = re.compile(r"^p_(td|win|runbig|passbig|int|fumble|sack|tdrun|tdpass|tddef|bigreturn|broken|twogood|champs|bowl|ot|safety|runloss|downs)_|^p_x_(runbig|big|sackby|int|fum|tdrun|tdpass|tddef|retbig)_|^p_final|^p_good")
 def cast(i):
     """voice, speed, pitch (over 1 is higher), pan (-1 left, 1 right), place"""
     if i.startswith("p_"): return ("am_michael", 1.12, 1.05, -.12, "booth") if LOUD.match(i) else ("am_michael", 1.08, 1.0, -.12, "booth")

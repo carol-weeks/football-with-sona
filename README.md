@@ -21,9 +21,30 @@ Runs on Linux (GTK 3), Android, Windows and in any web browser (iPhone too): htt
 
 Choose one of 16 teams, starting with Sona Team, each with its own strengths in running, passing, defense and kicking. Or make your own: type your city, then choose from 30 names, your colors, and what your team is good at. The announcers say your team's name.
 
-Whatever team you choose, you play against Sona Team: in quick games, in the football levels, in the first game of a season, and in the Sona Bowl. If you choose Sona Team, you pick the other team.
+In the Sona Bowl, the biggest game of the year, you always play against Sona Team, whatever team you choose. In all the other games you can play against any team. The last football levels are against Sona Team too. If you choose Sona Team yourself, another team waits for you in the Sona Bowl.
 
-All teams and people are made up. Real league and team names belong to other companies, so they are not used.
+The other teams and their people are made up. Real league and team names belong to other companies, so they are not used.
+
+## Sona Team
+
+1. Chase, captain
+2. Josh, co-captain
+3. Carol
+4. Brandon
+5. Jason
+6. Jess
+7. Danny
+8. Kevin
+9. Anthony
+10. Liz
+11. Nash
+12. Seth
+13. Aaron
+14. Kody
+
+Their uniforms are royal purple and sparkly silver.
+
+Buzz Harlan calls them by name when they run, catch, tackle and score, and Big Earl introduces them. The picture of the field shows the name and number too.
 
 ## Playing by ear
 

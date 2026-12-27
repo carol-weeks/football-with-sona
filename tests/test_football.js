@@ -68,24 +68,24 @@ for (let i = 0; i < 12; i++) {
   champs += st.stats.titles; po += games > 8; look(view(Object.assign(st, { page: "records" })));
 }
 console.log("Seasons: 12 played, playoffs " + po + ", titles " + champs);
-// Whatever team you choose, Sona Team is on the other side.
-{ let bowls = 0;
+// Whatever team you choose, Sona Team waits in the Sona Bowl. Other games can be against any team.
+{ let bowls = 0, early = 0;
   for (const t of TEAMS.map(t => t.k).concat("own")) for (let i = 0; i < 6; i++) {
     const st = fresh(i * 77 + 5, "owls"); if (t === "own") st.own = Object.assign({}, TEAMS[3], { k: "own", nick: i % 2 ? "sharks" : "sonateam", city: "Tulsa" }); st.team = t; const me = t === "sonateam" || (t === "own" && i % 2 === 0);
-    look(look(view(st)).choices[0].go()); if (me) ok(st.page === "quick", "Sona Team picks the other team"); else ok(st.page === "toss" && st.game.t[1] === "sonateam", "quick game against Sona Team"); st.game = null;
-    look(startLevel5(st)); ok(me ? nickKey(st, st.game.t[1]) !== "sonateam" : st.game.t[1] === "sonateam", "the level is against Sona Team"); leaveLevel(st);
-    newSeason(st); if (!me) ok(seasonOpp(st) === "sonateam", "week 1"); const met = [];
+    const qs = look(look(view(st)).choices[0].go()); ok(st.page === "quick" && qs.choices.length === (me ? 2 : 3), "the other team is your choice"); if (!me) { look(qs.choices[2].go()); ok(st.game.t[1] === "sonateam", "or Sona Team"); } st.game = null;
+    look(startLevel(st, 44)); ok(me ? nickKey(st, st.game.t[1]) !== "sonateam" : st.game.t[1] === "sonateam", "the last levels are against Sona Team"); leaveLevel(st);
+    newSeason(st); const met = [];
     while (!st.season.over) { const o = seasonOpp(st); ok(o && o !== t, "somebody to play"); met.push(o); if (st.season.stage !== "season") { const all = st.season.bracket.flat(); ok(new Set(all).size === all.length && all.includes(t), "a team is in the playoffs one time"); } if (st.season.stage === "bowl") { bowls++; if (!me) ok(o === "sonateam", "the Sona Bowl is against " + o); } st.game = { t: [t, o], score: [21, i < 3 ? 0 : 20], kind: "season" }; seasonResult(st, true); }
-    ok(met.length === 11 && new Set(met.slice(0, 8)).size === 8 && (me || met.slice(1, 10).every(o => o !== "sonateam")), "Sona Team first and last: " + met); st.game = null; look(view(Object.assign(st, { page: "season" })));
+    ok(met.length === 11 && new Set(met.slice(0, 8)).size === 8 && (me || (met[10] === "sonateam" && met[8] !== "sonateam" && met[9] !== "sonateam")), "Sona Team last: " + met); if (met.slice(0, 8).includes("sonateam")) early++; st.game = null; look(view(Object.assign(st, { page: "season" })));
   }
-  function startLevel5(st) { st.levels.f[3] = 1; return openLevel(st, "f", 4).choices[0].go(); }
-  console.log("Sona Team: " + bowls + " Sona Bowls"); }
+  function startLevel(st, n) { st.levels.f[n - 1] = 1; return openLevel(st, "f", n).choices[0].go(); }
+  console.log("Sona Team: " + bowls + " Sona Bowls, and " + early + " seasons met it earlier too"); }
 // Practice, lessons, settings, pausing.
 { const st = fresh(5); let scr = look(view(st));
-  for (const l of [5, 6]) { st.page = "hub"; scr = look(look(view(st)).choices[5].go()); if (l === 6) scr = look(scr.choices[scr.choices.length - 1].go()); for (let i = 0; i < scr.choices.length; i++) { st.page = l === 5 ? "learn" : "sounds"; look(view(st).choices[i].go()); } }
+  for (const l of [5, 6]) { st.page = "hub"; scr = look(look(view(st)).choices[5].go()); if (l === 6) scr = look(scr.choices[scr.choices.length - 2].go()); else { scr = look(scr.choices[scr.choices.length - 1].go()); ok(scr.talk.filter(t => /^s_meet_/.test(t.v)).length === 14 && scr.text.includes("Number 1, Chase, captain.\nNumber 2, Josh, co-captain.\nNumber 3, Carol.") && scr.text.includes("Number 12, Seth.\nNumber 13, Aaron.\nNumber 14, Kody."), "all 14 players"); look(scr.choices[0].go()); scr = look(view(st).choices[1].go()); } for (let i = 0; i < scr.choices.length - (l === 5 ? 1 : 0); i++) { st.page = l === 5 ? "learn" : "sounds"; look(view(st).choices[i].go()); } }
   for (let d = 0; d < 5; d++) for (let i = 0; i < 25; i++) { st.page = "practice"; look(view(st).choices[d].go()); scr = runLive(st, 0.9); ok(st.page === "drilldone", "drill " + d); }
   st.page = "opts"; for (let r = 0; r < 4; r++) for (let i = 0; i < 7; i++) look(view(st).choices[i].go());
-  look(newGame(st, "owls" === st.team ? "moose" : "owls")); look(view(st).back()); ok(st.page === "pause", "pause"); look(view(st).choices[0].go()); ok(st.page === "toss", "back to the toss"); look(view(st).choices[0].go()); look(view(st).back()); look(view(st).choices[3].go()); ok(st.page === "hub", "hub"); look(view(st).choices[0].go()); ok(["call"].includes(st.page), "the game goes on"); }
+  look(newGame(st, "owls" === st.team ? "moose" : "owls")); look(view(st).back()); ok(st.page === "pause", "pause"); look(view(st).choices[0].go()); ok(st.page === "toss", "back to the toss"); look(view(st).choices[0].go()); look(view(st).back()); look(look(view(st).choices[3].go()).choices[1].go()); ok(st.page === "pause", "back from meeting the team"); look(view(st).choices[4].go()); ok(st.page === "hub", "hub"); look(view(st).choices[0].go()); ok(["call"].includes(st.page), "the game goes on"); }
 // Training camp: every lesson, by good and bad pupils, at every pace.
 { let stars = 0, n = 0;
   for (const [skill, pc] of [[1, "relaxed"], [1, "normal"], [1, "fast"], [0.8, "normal"], [0.5, "normal"], [0, "fast"]]) for (let i = 0; i < 6; i++) {
@@ -141,6 +141,15 @@ console.log("Seasons: 12 played, playoffs " + po + ", titles " + champs);
   const evil = f => { const x = JSON.parse(JSON.stringify(st)); f(x); return makeBackup("x", x); };
   for (const bad of ["", "hello", code.slice(0, -9), code.replace(/.$/, c => c === "A" ? "B" : "A"), makeBackup("x", null), makeBackup("x", {}), makeBackup("x", 5), evil(x => { x.name = ""; }), evil(x => { x.name = { a: 1 }; }), evil(x => { x.stats.wins = "<b>"; }), evil(x => { x.opts.pace = "warp"; }), evil(x => { x.game = { t: 1 }; }), evil(x => { x.v = 9; })]) { const r = readBackup(bad); ok(r.error && !r.game && /^[A-Z].*\.$/.test(r.error), "a bad code is refused: " + bad.slice(0, 30)); }
   ok(freeName("Sam", { sam: 1, "Sam 2": 1 }) === "Sam 3" && /today at \d+:\d\d [AP]M\.$/.test(savedText(Date.now())), "names and times"); console.log("Backup codes: " + code.length + " letters for a season in the middle of a play"); }
+// Sona Team players: every one of them is named, on both sides of the ball, and nobody on Sona Team is called "he".
+{ const heardX = {}; const word = /\b(he|she|him|her|his|he's|he'll|she's)\b/i; for (const k of Object.keys(LINES)) if (/^(p_x_|s_meet|s_caps|q_run)/.test(k)) ok(!word.test(LINES[k]), k);
+  const about = /^(p_(return|bigreturn|runstuff|runloss|runmid|runbig|passshort|passmid|passbig|incomplete|away|sack|tdrun|tdpass|punt))_\d/;
+  for (let i = 0; i < 40; i++) { const st = fresh(i * 31 + 9, i % 2 ? "sonateam" : "owls"); st.opts.style = "coach"; let scr = look(newGame(st, i % 2 ? "owls" : "sonateam")), n = 0, sona = i % 2 ? 0 : 1; ok(scr.talk.some(t => t.v === "s_caps_1"), "the captains");
+    while (st.page !== "final" && n++ < 900) { const off = st.game.poss, call = st.page === "call"; scr = look(scr.choices[call && !st.game.poss ? (st.game.down === 4 ? (st.game.ball > 60 ? 7 : 8) : ri(st, 0, 5)) : 0].go()); for (const t of scr.talk) if (/^p_x_/.test(t.v || "")) heardX[t.v] = 1; if (call && off === sona && scr.talk.length && about.test(scr.talk.map(t => t.v || "").find(v => about.test(v) || /^p_x_/.test(v)) || "")) throw new Error("no name for Sona Team: " + scr.talk.map(t => t.v).join(" ")); } }
+  for (let i = 0; i < 16; i++) { const st = fresh(i * 17 + 3, i % 2 ? "sonateam" : "owls"); st.opts.level = 2; playGame(st, look(newGame(st, i % 2 ? "owls" : "sonateam")), 0.7); }
+  Object.keys(heard).forEach(k => { if (/^p_x_/.test(k)) heardX[k] = 1; });
+  const st = fresh(1, "owls"); newGame(st, "moose"); ok(!named(st, 0, "run") && !named(st, 1, "run"), "other teams have no names"); const want = Object.keys(LINES).filter(k => /^p_x_/.test(k)), miss = Object.keys(NAMED).concat(Object.keys(PASSER)).filter(e => !want.some(k => k.startsWith("p_x_" + e + "_") && heardX[k])); ok(!miss.length || miss.join() === "tddef", "never said: " + miss); ok(ROSTER.every(r => Object.keys(heardX).some(k => k.endsWith("_" + r[0].toLowerCase()))), "everybody plays");
+  console.log("Players: " + Object.keys(heardX).length + " of " + want.length + " name lines heard"); }
 const all = Object.keys(LINES), never = Object.keys(GROUPS).filter(g => !GROUPS[g].some((_, i) => heard[g + "_" + (i + 1)]));
 ok(!never.length, "never heard: " + never.join(" "));
 console.log("OK: " + screens + " screens, " + Object.keys(heard).length + " of " + all.length + " lines heard");
