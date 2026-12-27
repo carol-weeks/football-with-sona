@@ -2,7 +2,7 @@
 // Football with Sona: the teams, plays, badges and help. Every team and person is made up.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.2.0", APP_NAME = "Football with Sona";
+var VERSION = "1.3.0", APP_NAME = "Football with Sona";
 // Strengths go from 1 to 5. c1 and c2 are the jersey colors for the drawn field.
 var TEAMS = [
   { k: "sonateam", city: "", look: "bright blue and gold", c1: "#1666d8", c2: "#ffd75e", run: 3, pass: 4, def: 3, kick: 3 },
@@ -96,6 +96,7 @@ var HELP_TEXT = "Football with Sona is American football for blind and sighted p
 "Kicking\nA tone moves from ear to ear. It is highest in the middle. Press Space when it is in the middle. Long kicks need better aim.\n\n" +
 "Playing defense\nHere you go toward the sound. If the runner goes left, press the Left arrow. If he comes up the middle, press the Up arrow. If he goes right, press the Right arrow. Do the same when the ball is thrown. If you are very quick, you may intercept it.\n\n" +
 "With a touch screen\nUse the big Left, Up, Right and Down buttons, or swipe on the football field picture. Tap the picture to kick. With a screen reader on a phone, the Relaxed pace is best, because it always waits for you.\n\n" +
+"Sign in and save\nChoose your name, or make a new profile. A password is optional. Your game saves by itself after every choice, and in the middle of long plays too. Open the tab Sign In and Save to stay signed in, to see when your game was last saved, or to make a backup code. A backup code holds your whole game: your team, season, stars, records and badges. Copy it, and keep it somewhere safe, or send it to yourself. To use it on another phone or computer, open the game there and choose Bring back a saved game. A backup code never has your password in it.\n\n" +
 "Keys during a game\nS: the score, from Big Earl. D: the down, and where the ball is. T: the time left and time outs. C: a cheer from the cheerleaders. R: hear the screen again. P or Escape: pause. Number keys choose plays, and 0 calls a time out. Enter or Space skips the voices.\n\n" +
 "Keys everywhere\nF1: help. F2: the reading voice on or off. F3: sounds on or off. F4: the recorded voices on or off. F5: repeat. Control and 1 to 5 open the tabs.\n\n" +
 "Game settings\nPace: Relaxed waits for you as long as you like. Normal and Fast have a time limit. Level: Rookie, Pro or Legend. Style: Play it yourself, or Coach only, where you call the plays and your players do the rest. You can also set how long the game is, how much the commentators talk, and whether a teammate shouts the direction.\n\n" +

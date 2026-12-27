@@ -15,9 +15,9 @@ const HERE = GLib.path_get_dirname(System.programPath || System.programInvocatio
 const WWW = GLib.getenv("FOOTBALL_WITH_SONA_WWW") || GLib.build_filenamev([HERE, "..", "www"]);
 const SILENT = !!GLib.getenv("FOOTBALL_WITH_SONA_SILENT");   // tests: no speech, no sound
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
-const FILES = ["lines.js", "world.js", "football.js"];
+const FILES = ["lines.js", "world.js", "football.js", "saves.js"];
 const NS = (0, eval)(FILES.map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
-  "\n;({ VERSION, APP_NAME, HELP_TEXT, LINES, makeRng, newState, fixState, view, journal, rankOf, fullName, scoreText, liveTick, liveKey, gameKey, fieldOps, robotKey })");
+  "\n;({ VERSION, APP_NAME, HELP_TEXT, LINES, makeRng, newState, fixState, view, journal, rankOf, fullName, scoreText, liveTick, liveKey, gameKey, fieldOps, robotKey, makeBackup, readBackup, gameLine, freeName, savedText, GUEST_NOTE })");
 const NAME = NS.APP_NAME;
 
 // ---- Settings and profiles ---------------------------------------------------------------
@@ -104,7 +104,7 @@ class Audio {
 }
 
 // ---- The window --------------------------------------------------------------------------------
-const TABS = [["story", "_Play"], ["journal", "_Records"], ["account", "Sign _In"], ["settings", "Setti_ngs"], ["about", "_About"]];
+const TABS = [["story", "_Play"], ["journal", "_Records"], ["account", "Sign _In and Save"], ["settings", "Setti_ngs"], ["about", "_About"]];
 class Win {
   constructor(app) {
     this.store = loadStore(); this.user = null; this.signedIn = false; this.timers = [];
@@ -124,7 +124,9 @@ class Win {
     this.win.connect("set-focus", (_w, widget) => this.onFocus(widget));
     this.win.connect("delete-event", () => { this.quit(); return false; });
     this.applyStyle();
-    this.signInPage(true);
+    // The game also saves every 30 seconds, in the middle of a play too.
+    this.saveTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 30, () => { if (this.user && this.pageId === "game" && this.st) this.setStory(this.st); return GLib.SOURCE_CONTINUE; });
+    if (this.store.stay && this.store.users[this.store.last]) this.useProfile(this.store.last); else this.signInPage(true);
     this.win.show_all();
   }
   // ---- helpers
@@ -193,21 +195,21 @@ class Win {
   }
   persist() { return saveStore(this.store); }
   storyOf() { const u = this.user ? this.store.users[this.user] : null; if (!u) return this.guestGame; u.game = NS.fixState(u.game); return u.game; }
-  setStory(s) { const u = this.user ? this.store.users[this.user] : null; if (u) { u.game = s; this.persist(); } else this.guestGame = s; }
+  setStory(s) { const u = this.user ? this.store.users[this.user] : null; if (!u) { this.guestGame = s; return; } const was = u.savedAt; u.game = s; u.savedAt = Date.now(); if (this.persist()) { this.saveBroke = false; return; } u.savedAt = was; if (!this.saveBroke) { this.saveBroke = true; this.say("Your game could not be saved. Is the disk full?", false); } }
   openTab(id) {
     if (!this.signedIn) return;
     ({ story: () => this.storyPage(), journal: () => this.journalPage(), account: () => this.accountPage(), settings: () => this.settingsPage(), about: () => this.helpPage(() => this.storyPage()) })[id]();
   }
   // ---- sign in
   signInPage(first) {
-    this.signedIn = false; this.user = null;
+    this.signedIn = false; this.user = null; if (!first && this.store.stay) { this.store.stay = false; this.persist(); }
     const names = Object.keys(this.store.users).sort((a, b) => (b === this.store.last) - (a === this.store.last) || a.localeCompare(b));
     const people = names.map(n => this.plain(n, () => this.signIn(n), (this.store.users[n].salt ? "Has a password. " : "") + (this.store.users[n].game && this.store.users[n].game.name ? "Coach " + this.store.users[n].game.name : "No game yet")));
     const fresh = this.button("_New profile", () => this.newProfilePage(), "Make a profile so your game is saved");
     this.page("signin", "Welcome to " + NAME, [this.label(names.length ? "Who is playing today? Choose your name. Your game and settings are saved for you." : "Make a profile to save your game, or play as a guest."),
-      ...people, fresh, this.button("Play as a _guest", () => this.useProfile(null), "Nothing is saved"), this.button("_Help", () => this.helpPage(() => this.signInPage())), this.button("_Quit", () => this.quit())], people[0] || fresh, null, null);
+      ...people, fresh, this.button("_Bring back a saved game", () => this.bringBackPage(), "With a backup from this or another device"), this.button("Play as a _guest", () => this.useProfile(null), "Nothing is saved"), this.button("_Help", () => this.helpPage(() => this.signInPage())), this.button("_Quit", () => this.quit())], people[0] || fresh, null, null);
     this.audio.play("hello");
-    this.say((first ? "Welcome to " + NAME + "! " : "") + "Who is playing today? Choose your name, make a new profile, or play as a guest. Press F1 for help.", false);
+    this.say((first ? "Welcome to " + NAME + "! " : "") + "Who is playing today? Choose your name, make a new profile, bring back a saved game, or play as a guest. Press F1 for help.", false);
   }
   signIn(name) {
     const u = this.store.users[name]; if (!u.salt) { this.useProfile(name); return; }
@@ -238,10 +240,10 @@ class Win {
   }
   useProfile(name, fresh) {
     this.user = name; this.signedIn = true;
-    if (name) { const u = this.store.users[name]; u.settings = fillSettings(u.settings); u.game = NS.fixState(u.game); this.settings = u.settings; this.store.last = name; saveStore(this.store); }
+    if (name) { const u = this.store.users[name]; u.settings = fillSettings(u.settings); u.game = NS.fixState(u.game); this.settings = u.settings; if (!u.game && this.guestGame && this.guestGame.name) { u.game = this.guestGame; u.savedAt = Date.now(); } this.guestGame = null; this.store.last = name; saveStore(this.store); }
     else { this.settings = fillSettings({}); this.guestGame = null; }
     this.audio.settings = this.settings; this.applyStyle();
-    this.storyPage(name ? (fresh ? "Welcome, " + name + "!" : "Welcome back, " + name + "!") : "Hi, guest! Your game will not be saved. Choose Sign In to make a profile.");
+    this.storyPage(name ? (fresh ? "Welcome, " + name + "!" : "Welcome back, " + name + "!") : "Hi, guest! Your game will not be saved. Choose Sign In and Save to make a profile.");
   }
   // ---- the game
   storyPage(greet) {
@@ -270,6 +272,7 @@ class Win {
   // The voices speak first. Then the focus moves and the screen is read, so nobody talks over anybody.
   // A number key or a button goes on at once; Enter or Space skips the voices.
   showScreen(scr, greet) {
+    if (!greet && !this.user && this.st.page === "final") greet = NS.GUEST_NOTE;
     this.shown = scr;
     const kids = []; let focus = null, bs = [];
     if (scr.field) kids.push(this.fieldPicture());
@@ -383,21 +386,61 @@ class Win {
     this.say("Records. " + (g && g.name ? "Coach " + g.name + ", " + NS.rankOf(g) + ". " : "") + "The records have focus.", true);
   }
   // ---- account, settings, help
-  accountPage() {
+  accountPage(at) {
     const items = [];
     let text;
     if (this.user) {
       const g = this.storyOf();
-      text = "You are signed in as " + this.user + ". Your game saves by itself after every choice." + (g && g.name ? " Your coach is " + g.name + "." : "");
-      items.push(this.label(text), this.button("_Save my game now", () => { const okSaved = saveStore(this.store); this.audio.play(okSaved ? "badge" : "wrong"); this.say(okSaved ? "Saved! Your game is safe." : "Could not save. Is the disk full?", true); }),
+      text = "You are signed in as " + this.user + ". Your game saves by itself after every choice." + NS.savedText(this.store.users[this.user].savedAt) + (g && g.name ? " Your coach is " + g.name + "." : "");
+      items.push(this.label(text), this.button("_Save my game now", () => { const u = this.store.users[this.user], was = u.savedAt; u.savedAt = Date.now(); const okSaved = saveStore(this.store); if (!okSaved) u.savedAt = was; this.audio.play(okSaved ? "badge" : "wrong"); if (okSaved) this.accountPage(1); this.say(okSaved ? "Saved! Your game is safe." : "Could not save. Is the disk full?", true); }),
+        this.button("S_tay signed in: " + (this.store.stay ? "Yes" : "No"), () => { this.store.stay = !this.store.stay; this.persist(); this.accountPage(2); this.say(this.store.stay ? "Yes. The game opens with " + this.user + " signed in. Anyone who uses this computer can play your game." : "No. The game asks who is playing when it opens.", true); }),
+        this.button("Make a _backup of my game", () => this.backupPage()), this.button("Bring back a saved _game", () => this.bringBackPage()),
         this.button("_Change my password", () => this.passwordPage()), this.button("S_witch profile", () => this.signInPage()), this.button("Make a _new profile", () => this.newProfilePage()));
     } else {
       text = "You are a guest, so your game is not saved yet. Make a profile to keep it.";
-      items.push(this.label(text), this.button("_Make a profile and keep my game", () => this.newProfilePage(true)), this.button("Sign _in as someone else", () => this.signInPage()));
+      items.push(this.label(text), this.button("_Make a profile and keep my game", () => this.newProfilePage(true)), this.button("Bring back a saved _game", () => this.bringBackPage()), this.button("Sign _in as someone else", () => this.signInPage()));
     }
-    items.push(this.label("Your game is kept on this computer, in your own folder: " + PROFILES + ". Nothing is sent anywhere."));
-    this.page("account", "Sign In", items, items[1], () => this.storyPage(), "account");
-    this.say("Sign In. " + text, true);
+    items.push(this.label("Your game is kept on this computer, in your own folder: " + PROFILES + ". Nothing is sent anywhere. To play on another device, make a backup."));
+    this.page("account", "Sign In and Save", items, items[at || 1], () => this.storyPage(), "account");
+    if (!at) this.say("Sign In and Save. " + text, true);
+  }
+  // A backup code holds the whole game. Copy it, or save it as a file.
+  clipboard() { return Gtk.Clipboard.get_default(Gdk.Display.get_default()); }
+  backupPage() {
+    const g = this.storyOf(); if (!g || !g.name) { this.audio.play("wrong"); this.say("There is no game to back up yet. Play first.", true); return; }
+    const code = NS.makeBackup(this.user, g), copy = this.button("_Copy the code", () => { const c = this.clipboard(); c.set_text(code, -1); c.store(); this.audio.play("badge"); this.say("Copied! Now paste it into a note, or an e-mail to yourself.", true); });
+    const file = this.button("Save it as a _file", () => {
+      const dir = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) || GLib.get_home_dir(), base = "Football with Sona backup " + this.user.replace(/[^\p{L}\p{N} _-]/gu, "") + " " + GLib.DateTime.new_now_local().format("%Y-%m-%d"); let path, n = 1;
+      do { path = GLib.build_filenamev([dir, base + (n > 1 ? " " + n : "") + ".txt"]); n++; } while (GLib.file_test(path, GLib.FileTest.EXISTS));   // never over an older backup
+      let good = false; try { GLib.mkdir_with_parents(dir, 0o755); good = GLib.file_set_contents(path, code + "\n"); } catch (e) { logError(e); }
+      this.audio.play(good ? "badge" : "wrong"); this.say(good ? "Saved! The file is in the folder " + GLib.path_get_basename(dir) + ". Its name is " + GLib.path_get_basename(path).replace(/\.txt$/, "") + "." : "The file could not be saved.", true);
+    });
+    this.page("backup", "Backup", [this.label("This backup is for " + NS.gameLine(g) + " It has your whole game in it, but not your password. Keep it somewhere safe. If you play more, make a new backup."), copy, file, this.button("_Back", () => this.accountPage())], copy, () => this.accountPage(), "account");
+    this.say("Backup of " + NS.gameLine(g) + " Copy the code, or save it as a file.", true);
+  }
+  bringBackPage() {
+    const back = () => (this.signedIn ? this.accountPage() : this.signInPage()), [box, e] = this.entry("Backup _code:", false);
+    const use = text => { const b = NS.readBackup(text); if (b.error) { this.audio.play("wrong"); this.say(b.error, true); return; } this.restore(b); };
+    const paste = this.button("_Paste the code I copied", () => this.clipboard().request_text((_c, text) => { if (this.pageId === "bringback") use(text || ""); }));
+    const file = this.button("Choose a backup _file", () => {
+      const d = new Gtk.FileChooserDialog({ title: "Choose your backup file", action: Gtk.FileChooserAction.OPEN, transient_for: this.win, modal: true }); d.add_button("Cancel", Gtk.ResponseType.CANCEL); d.add_button("Open", Gtk.ResponseType.OK); d.set_default_response(Gtk.ResponseType.OK);
+      const f = new Gtk.FileFilter(); f.set_name("Backup files"); f.add_pattern("*.txt"); d.add_filter(f); const docs = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS); if (docs) d.set_current_folder(docs);
+      const path = d.run() === Gtk.ResponseType.OK ? d.get_filename() : null; d.destroy(); if (path) this.useFile(path, use);
+    });
+    e.connect("activate", () => use(e.get_text()));
+    this.page("bringback", "Bring back a saved game", [this.label("Copy your backup code first, and then press the first button. Or choose the backup file. You can also type or paste the code in the box, and press Enter."), paste, file, box, this.button("_Back", back)], paste, back, this.signedIn ? "account" : null);
+    this.say("Bring back a saved game. Copy your backup code first, and then press Paste the code I copied. Or choose a backup file.", true);
+  }
+  useFile(path, use) { let text = ""; try { if (Gio.File.new_for_path(path).query_info("standard::size", 0, null).get_size() < 500000) text = readText(path); } catch (e) { logError(e); } use(text || "empty"); }
+  restore(b) {
+    const old = this.signedIn ? this.storyOf() : null, put = () => {
+      if (!this.signedIn) { const n = NS.freeName(b.name, this.store.users); this.store.users[n] = { salt: "", hash: "", settings: fillSettings({}), game: b.game, savedAt: Date.now() }; this.useProfile(n, true); this.say("Your game is back! " + NS.gameLine(b.game) + " Your profile here is " + n + ". It has no password yet. Press 1 to play.", true); return; }
+      this.setStory(b.game); this.audio.play("badge"); this.storyPage("Your game is back!");
+    };
+    if (!old || !old.name) { put(); return; }
+    const no = this.button("_No, keep the game I have now", () => this.accountPage());
+    this.page("replace", "Replace your game?", [this.label("The game you have now: " + NS.gameLine(old)), this.label("The game in the backup: " + NS.gameLine(b.game)), this.label("The backup takes the place of the game you have now. It cannot be undone."), no, this.button("_Yes, use the backup", put)], no, () => this.accountPage(), "account");
+    this.say("Replace your game? Now you have " + NS.gameLine(old) + " The backup has " + NS.gameLine(b.game) + " Choose No or Yes.", true);
   }
   passwordPage() {
     const u = this.store.users[this.user];
@@ -446,7 +489,7 @@ class Win {
     }
     return false;
   }
-  quit() { this.clearTimers(); this.stopLive(); this.audio.stopAll(); this.speaker.close(); this.persist(); this.win.destroy(); }
+  quit() { if (this.saveTimer) { GLib.source_remove(this.saveTimer); this.saveTimer = 0; } this.clearTimers(); this.stopLive(); this.audio.stopAll(); this.speaker.close(); this.persist(); this.win.destroy(); }
 }
 function logError(e) { try { printerr("Football with Sona: " + e.message + "\n" + e.stack); } catch (x) { /* nothing */ } }
 // A check for tests: play the game with the keys on a hidden screen, then quit.
@@ -484,8 +527,19 @@ function selfTest(w) {
     check(w.st.page === "lessondone" && w.st.train.right >= w.st.train.list.length - 1, "lesson " + l + " done");
   }
   check(JSON.parse(readText(PROFILES)).users.Sam.game.camp.foot === 3, "the stars are saved to disk");
+  // Saving: a backup, a changed game, bringing it back, a new profile from a backup, a guest who signs in, and staying signed in.
+  const press = t => { const find = c => { if (c instanceof Gtk.Button && c.get_label() && c.get_label().replace(/_/g, "").startsWith(t)) return c; if (c instanceof Gtk.Container) for (const k of c.get_children()) { const r = find(k); if (r) return r; } return null; }; const b = find(w.win); check(b, "no button " + t); b.clicked(); };
+  w.accountPage(); press("Save my game now"); check(/Last saved: today/.test(NS.savedText(w.store.users.Sam.savedAt)), "last saved"); press("Make a backup"); check(w.pageId === "backup", "backup page"); press("Copy the code"); check(NS.readBackup(w.clipboard().wait_for_text()).name === "Sam", "the code is on the clipboard"); press("Save it as a file"); press("Save it as a file");
+  const dir = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS) || GLib.get_home_dir(), en = Gio.File.new_for_path(dir).enumerate_children("standard::name", 0, null), files = []; let fi; while ((fi = en.next_file(null))) if (/^Football with Sona backup Sam .*txt$/.test(fi.get_name())) files.push(GLib.build_filenamev([dir, fi.get_name()]));
+  check(files.length === 2, "two backup files, none written over"); const wins = w.st.stats.wins, games = w.st.stats.games;
+  w.storyOf().stats.games = 99; w.bringBackPage(); let used = ""; w.useFile(files[0], t => { used = t; }); w.restore(NS.readBackup(used)); check(w.pageId === "replace", "it asks before it replaces a game"); press("No, keep"); check(w.storyOf().stats.games === 99, "no keeps the game");
+  w.restore(NS.readBackup(used)); press("Yes, use"); check(w.storyOf().stats.games === games && w.storyOf().stats.wins === wins && w.pageId === "story", "the backup is back");
+  w.signInPage(); w.bringBackPage(); w.restore(NS.readBackup(used)); check(w.user === "Sam 2" && w.storyOf().stats.games === games, "a backup makes a new profile");
+  w.signInPage(); w.useProfile(null); w.storyOf().name = "Gus"; w.setStory(w.storyOf()); w.accountPage(); press("Sign in as someone else"); w.store.users.New = { salt: "", hash: "", settings: {}, game: null }; w.useProfile("New"); check(w.storyOf().name === "Gus", "a guest's game goes into an empty profile");
+  w.accountPage(); press("Stay signed in: No"); check(JSON.parse(readText(PROFILES)).stay === true && JSON.parse(readText(PROFILES)).last === "New", "stay signed in"); w.signInPage(); check(!JSON.parse(readText(PROFILES)).stay, "switching signs out");
+  w.useProfile("Sam");
   w.journalPage(); w.accountPage(); w.settingsPage(); w.helpPage(() => {}); w.signInPage(); w.newProfilePage();
-  print("SELFTEST OK a whole game by keyboard: " + end + ", " + plays + " plays called, pause and go on, 3 training lessons, 3 cheer lessons, saved");
+  print("SELFTEST OK a whole game by keyboard: " + end + ", " + plays + " plays called, pause and go on, 3 training lessons, 3 cheer lessons, saved, backups and sign in");
   w.quit();
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });

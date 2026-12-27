@@ -16,7 +16,7 @@ function fillSettings(s) { s = s || {}; for (const k in DEFAULTS) if (!(k in s))
 let user = null, signedIn = false, S = fillSettings({}), guestGame = null;
 const rng = makeRng((Date.now() ^ 0x5eed) >>> 0);
 function storyOf() { const u = user ? P.users[user] : null; if (!u) return guestGame; u.game = fixState(u.game); return u.game; }
-function setStory(st) { const u = user ? P.users[user] : null; if (u) { u.game = st; persist(); } else guestGame = st; }
+function setStory(st) { const u = user ? P.users[user] : null; if (u) { u.game = st; const was = u.savedAt; u.savedAt = Date.now(); if (!persist()) u.savedAt = was; } else guestGame = st; }
 async function hashPin(pin, salt) {
   const text = salt + ":" + pin;
   if (window.crypto && crypto.subtle) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
@@ -89,7 +89,7 @@ function duck(low) { if (crowd) crowd.g.gain.setTargetAtTime(S.crowdVolume / 100
 function applyLooks() { document.body.classList.toggle("contrast", !!S.contrast); document.body.classList.toggle("big", !!S.big); }
 
 // ---- Building pages -----------------------------------------------------------------------
-const TABS = [["story", "Play"], ["journal", "Records"], ["account", "Sign In"], ["settings", "Settings"], ["about", "About"]];
+const TABS = [["story", "Play"], ["journal", "Records"], ["account", "Sign In and Save"], ["settings", "Settings"], ["about", "About"]];
 let backFn = null, pageId = "", keyFn = null, timers = [];
 function clearTimers() { timers.forEach(t => clearTimeout(t)); timers = []; }
 function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
@@ -125,14 +125,14 @@ function openTab(id) { if (!signedIn) return; ({ story: () => storyPage(), journ
 
 // ---- Sign in ------------------------------------------------------------------------------------
 function signInPage(first) {
-  user = null; signedIn = false;
+  user = null; signedIn = false; P.stay = false; if (!first) persist();
   const names = Object.keys(P.users).sort((a, b) => (b === P.last) - (a === P.last) || a.localeCompare(b));
   const people = names.map(n => btn(n, () => signIn(n), (P.users[n].salt ? "Has a password. " : "") + (P.users[n].game && P.users[n].game.name ? "Coach " + P.users[n].game.name : "No game yet"), "Sign in as " + n));
   const fresh = btn("New profile", () => newProfilePage(), "Make a profile so your game is saved");
   page("signin", "Welcome to " + NAME, [p_(names.length ? "Who is playing today? Choose your name. Your game and settings are saved for you." : "Make a profile to save your game, or play as a guest."),
-    ...people, fresh, btn("Play as a guest", () => useProfile(null), "Nothing is saved"), btn("Help", () => helpPage(() => signInPage()))], people[0] || fresh, null, null);
+    ...people, fresh, btn("Bring back a saved game", () => bringBackPage(), "With a backup code from this or another device"), btn("Play as a guest", () => useProfile(null), "Nothing is saved"), btn("Help", () => helpPage(() => signInPage()))], people[0] || fresh, null, null);
   playSound("hello");
-  say((first ? "Welcome to " + NAME + "! " : "") + "Who is playing today? Choose your name, make a new profile, or play as a guest.", true);
+  say((first ? "Welcome to " + NAME + "! " : "") + "Who is playing today? Choose your name, make a new profile, bring back a saved game, or play as a guest.", true);
 }
 function signIn(n) {
   const u = P.users[n]; if (!u.salt) { useProfile(n); return; }
@@ -159,10 +159,10 @@ function newProfilePage(keepGuest, made) {
 }
 function useProfile(n, fresh) {
   user = n; signedIn = true;
-  if (n) { const u = P.users[n]; u.settings = fillSettings(u.settings); u.game = fixState(u.game); S = u.settings; P.last = n; persist(); }
+  if (n) { const u = P.users[n]; u.settings = fillSettings(u.settings); u.game = fixState(u.game); S = u.settings; if (!u.game && guestGame && guestGame.name) { u.game = guestGame; u.savedAt = Date.now(); } guestGame = null; P.last = n; persist(); }
   else { S = fillSettings({}); guestGame = null; }
   applyLooks(); playSound("hello");
-  storyPage(n ? (fresh ? "Welcome, " + n + "!" : "Welcome back, " + n + "!") : "Hi, guest! Your game will not be saved. Choose Sign In to make a profile.");
+  storyPage(n ? (fresh ? "Welcome, " + n + "!" : "Welcome back, " + n + "!") : "Hi, guest! Your game will not be saved. Choose Sign In and Save to make a profile.");
 }
 
 // ---- Game: go on, or start a new coach -------------------------------------------------------
@@ -200,6 +200,7 @@ function act(fn) {
 // A number key or a button goes on at once; Enter or Space skips the voices.
 let resting = null, canvas = null;
 function showScreen(scr, greet) {
+  if (!greet && !user && st.page === "final") greet = GUEST_NOTE;
   shown = scr; canvas = null;
   const kids = []; let focus = null, bs = [];
   if (scr.field) kids.push(fieldPicture());
@@ -310,20 +311,52 @@ function journalPage() {
   say("Records. " + (g && g.name ? "Coach " + g.name + ", " + rankOf(g) + ". " : "") + "The records have focus.", true);
 }
 // ---- Sign in tab, settings, help ----------------------------------------------------------------------
-function accountPage() {
+function accountPage(at) {
   const items = [];
   let text;
   if (user) {
     const g = storyOf();
-    text = "You are signed in as " + user + ". Your game saves by itself after every choice." + (g && g.name ? " Your coach is " + g.name + "." : "");
-    items.push(p_(text), btn("Save my game now", () => { const okSaved = persist(); playSound(okSaved ? "badge" : "wrong"); if (okSaved) say("Saved! Your game is safe.", true); }), btn("Change my password", () => passwordPage()), btn("Switch profile", () => signInPage()), btn("Make a new profile", () => newProfilePage()));
+    text = "You are signed in as " + user + ". Your game saves by itself after every choice." + savedText(P.users[user].savedAt) + (g && g.name ? " Your coach is " + g.name + "." : "");
+    items.push(p_(text), btn("Save my game now", () => { if (!g) return; const u = P.users[user], was = u.savedAt; u.savedAt = Date.now(); const okSaved = persist(); if (!okSaved) u.savedAt = was; playSound(okSaved ? "badge" : "wrong"); if (okSaved) { accountPage(); say("Saved! Your game is safe.", true); } }), btn("Stay signed in: " + (P.stay ? "Yes" : "No"), () => { P.stay = !P.stay; persist(); accountPage(2); say(P.stay ? "Yes. The game opens with " + user + " signed in. Anyone who uses this device can play your game." : "No. The game asks who is playing when it opens.", true); }),
+      btn("Make a backup of my game", () => backupPage()), btn("Bring back a saved game", () => bringBackPage()), btn("Change my password", () => passwordPage()), btn("Switch profile", () => signInPage()), btn("Make a new profile", () => newProfilePage()));
   } else {
     text = "You are a guest, so your game is not saved yet. Make a profile to keep it.";
-    items.push(p_(text), btn("Make a profile and keep my game", () => newProfilePage(true)), btn("Sign in as someone else", () => signInPage()));
+    items.push(p_(text), btn("Make a profile and keep my game", () => newProfilePage(true)), btn("Bring back a saved game", () => bringBackPage()), btn("Sign in as someone else", () => signInPage()));
   }
-  items.push(p_("Your game is kept on this device only, in this app's own storage. Nothing is sent anywhere."));
-  page("account", "Sign In", items, items[1], () => storyPage(), "account");
-  say("Sign In. " + text, true);
+  items.push(p_("Your game is kept on this device only, in this app's own storage. Nothing is sent anywhere. To play on another device, make a backup."));
+  page("account", "Sign In and Save", items, items[at || 1], () => storyPage(), "account");
+  if (!at) say("Sign In and Save. " + text, true);
+}
+// A backup code holds the whole game. Copy it, or save it as a file.
+function backupPage() {
+  const g = storyOf(); if (!g || !g.name) { playSound("wrong"); say("There is no game to back up yet. Play first.", true); return; }
+  const code = makeBackup(user, g), box = el("textarea", { id: "code", rows: "4", readonly: "", spellcheck: "false" }); box.value = code;
+  const copy = btn("Copy the code", async () => {
+    let done = false; box.focus(); box.select(); try { done = document.execCommand("copy"); } catch (e) { /* try the other way */ }
+    if (!done) try { await navigator.clipboard.writeText(code); done = true; } catch (e) { /* not allowed here */ }
+    copy.focus(); playSound(done ? "badge" : "wrong"); say(done ? "Copied! Now paste it into a note, or an e-mail to yourself." : "This device did not let the game copy. Go to the box, select everything, and copy it.", true);
+  });
+  const file = native ? null : btn("Save it as a file", () => { const a = el("a", { href: URL.createObjectURL(new Blob([code + "\n"], { type: "text/plain" })), download: "Football with Sona backup.txt" }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); say("Your device now saves the file, Football with Sona backup.", true); });
+  page("backup", "Backup", [p_("This backup is for " + gameLine(g) + " It has your whole game in it, but not your password. Keep it somewhere safe. If you play more, make a new backup."), copy, file, el("label", { for: "code", text: "Your backup code" }), box, btn("Back", () => accountPage())], copy, () => accountPage(), "account");
+  say("Backup of " + gameLine(g) + " Press Copy the code, then paste it somewhere safe.", true);
+}
+function bringBackPage() {
+  const back = () => (signedIn ? accountPage() : signInPage()), box = el("textarea", { id: "code", rows: "4", autocomplete: "off", spellcheck: "false" });
+  const use = text => { const b = readBackup(text); if (b.error) { playSound("wrong"); say(b.error, true); box.focus(); return; } restore(b); };
+  let pickFile = null, inp = null;
+  if (!native) { inp = el("input", { type: "file", id: "file", accept: ".txt,text/plain", hidden: "" }); inp.addEventListener("change", async () => { const f = inp.files[0]; if (!f) return; if (f.size > 500000) { use("too big"); return; } use(await f.text()); }); pickFile = btn("Choose a backup file", () => inp.click()); }
+  page("bringback", "Bring back a saved game", [el("label", { for: "code", text: "Paste your backup code here" }), box, btn("Bring back this game", () => use(box.value)), pickFile, inp, btn("Back", back)], box, back, signedIn ? "account" : null);
+  say("Bring back a saved game. Paste your backup code in the box, then press Bring back this game.", true);
+}
+function restore(b) {
+  const old = signedIn ? storyOf() : null, put = () => {
+    if (!signedIn) { const n = freeName(b.name, P.users); P.users[n] = { salt: "", hash: "", settings: fillSettings({}), game: b.game, savedAt: Date.now() }; useProfile(n, true); say("Your game is back! " + gameLine(b.game) + " Your profile here is " + n + ". It has no password yet. Press 1 to play.", true); return; }
+    setStory(b.game); playSound("badge"); storyPage("Your game is back!");
+  };
+  if (!old || !old.name) { put(); return; }
+  const no = btn("No, keep the game I have now", () => accountPage());
+  page("replace", "Replace your game?", [p_("The game you have now: " + gameLine(old)), p_("The game in the backup: " + gameLine(b.game)), p_("The backup takes the place of the game you have now. It cannot be undone."), no, btn("Yes, use the backup", put)], no, () => accountPage(), "account");
+  say("Replace your game? Now you have " + gameLine(old) + " The backup has " + gameLine(b.game) + " Choose No or Yes.", true);
 }
 function passwordPage() {
   const u = P.users[user], old = el("input", { type: "password", id: "op" }), pw = el("input", { type: "password", id: "np" }), pw2 = el("input", { type: "password", id: "np2" });
@@ -365,4 +398,6 @@ window.appBack = () => { if (backFn) { backFn(); return true; } return false; };
 // Leaving the app in the middle of a play pauses it.
 window.appPause = () => { hush(); setCrowd(false); if (st && st.page === "live" && shown && shown.live) act(shown.back); stopTalk(); if (st) setStory(st); };
 document.addEventListener("visibilitychange", () => { if (document.hidden) window.appPause(); else setCrowd(pageId === "game" && !!shown && !!shown.crowd); });
-signInPage(true);
+// The game also saves every 30 seconds, in the middle of a play too.
+setInterval(() => { if (user && pageId === "game" && st && !document.hidden) setStory(st); }, 30000);
+if (P.stay && P.last && P.users[P.last]) { const n = P.last; useProfile(n); } else signInPage(true);

@@ -5,7 +5,7 @@
 
 stdenv.mkDerivation {
   pname = "football-with-sona";
-  version = "1.2.0";
+  version = "1.3.0";
   src = lib.fileset.toSource { root = ./.; fileset = lib.fileset.unions [ ./www ./linux ./data ./tests ]; };
   nativeBuildInputs = [ wrapGAppsHook3 gobject-introspection nodejs ];
   buildInputs = [ gjs gtk3 at-spi2-core gsettings-desktop-schemas gst_all_1.gstreamer gst_all_1.gst-plugins-base gst_all_1.gst-plugins-good ];
@@ -20,7 +20,7 @@ stdenv.mkDerivation {
     runHook preInstall
     d=$out/share/football-with-sona
     mkdir -p $d/www $d/linux $out/bin
-    cp -r www/lines.js www/world.js www/football.js www/voices www/sfx $d/www/
+    cp -r www/lines.js www/world.js www/football.js www/saves.js www/voices www/sfx $d/www/
     cp linux/main.js linux/speak_helper.py linux/app_voices.py $d/linux/
     cat > $out/bin/football-with-sona <<SH
     #!${stdenv.shell}

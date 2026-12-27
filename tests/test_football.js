@@ -3,7 +3,7 @@
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
 const fs = require("fs"), path = require("path"), W = path.join(__dirname, "..", "www");
-(0, eval)(["lines.js", "world.js", "football.js"].map(f => fs.readFileSync(path.join(W, f), "utf8").replace(/^"use strict";$/m, "")).join("\n;\n"));
+(0, eval)(["lines.js", "world.js", "football.js", "saves.js"].map(f => fs.readFileSync(path.join(W, f), "utf8").replace(/^"use strict";$/m, "")).join("\n;\n"));
 const ok = (c, m) => { if (!c) throw new Error(m); };
 const heard = {}; let screens = 0;
 function look(scr) {
@@ -98,6 +98,14 @@ console.log("Seasons: 12 played, playoffs " + po + ", titles " + champs);
   go2(g => { g.poss = 0; g.ball = 40; g.first = 50; g.score = [24, 0]; look(startKick(st, 77, false)); }, 3); go2(g => { g.poss = 0; g.ball = 85; g.first = 95; g.score = [24, 0]; look(startKick(st, 30, false)); }, 30);
   go2(g => { g.poss = 0; g.ball = 40; g.first = 50; g.down = 1; look(settle(st, { kind: "run", off: 0, play: "inside", yds: -2, e: 0 })); sane(g); }, 90);
   go2(g => { g.q = 5; g.clock = 0; g.ot = { had: [false, false], sudden: false, started: true }; const r = gameKey(st, "t"); r.talk.forEach(t => heard[t.v] = 1); }, 1); }
+// Backup codes: every kind of saved game comes back the same, and bad codes are refused in plain words.
+{ const st = newState(4); view(st).input.go("Zoë 李 🏈"); st.team = "owls"; st.page = "hub"; st.camp = { foot: 3 }; newSeason(st); let scr = view(st).choices[1].go(); scr = scr.choices[0].go(); scr = scr.choices[0].go(); let n = 0;
+  while (st.page !== "live" && n++ < 200) scr = scr.choices[0].go();
+  const code = makeBackup("Zoë", st), b = readBackup("  My code:\n" + code.replace(/(.{60})/g, "$1\n") + "\n"); ok(!b.error && b.name === "Zoë" && b.game.name === st.name && b.game.page === "pause" && b.game.camp.foot === 3, "a backup in the middle of a play: " + b.error);
+  ok(JSON.stringify(b.game.season) === JSON.stringify(st.season) && JSON.stringify(b.game.game.score) === JSON.stringify(st.game.score), "the same season"); look(view(b.game)); look(view(b.game).choices[0].go());
+  const evil = f => { const x = JSON.parse(JSON.stringify(st)); f(x); return makeBackup("x", x); };
+  for (const bad of ["", "hello", code.slice(0, -9), code.replace(/.$/, c => c === "A" ? "B" : "A"), makeBackup("x", null), makeBackup("x", {}), makeBackup("x", 5), evil(x => { x.name = ""; }), evil(x => { x.name = { a: 1 }; }), evil(x => { x.stats.wins = "<b>"; }), evil(x => { x.opts.pace = "warp"; }), evil(x => { x.game = { t: 1 }; }), evil(x => { x.v = 9; })]) { const r = readBackup(bad); ok(r.error && !r.game && /^[A-Z].*\.$/.test(r.error), "a bad code is refused: " + bad.slice(0, 30)); }
+  ok(freeName("Sam", { sam: 1, "Sam 2": 1 }) === "Sam 3" && /today at \d+:\d\d [AP]M\.$/.test(savedText(Date.now())), "names and times"); console.log("Backup codes: " + code.length + " letters for a season in the middle of a play"); }
 const all = Object.keys(LINES), never = Object.keys(GROUPS).filter(g => !GROUPS[g].some((_, i) => heard[g + "_" + (i + 1)]));
 ok(!never.length, "never heard: " + never.join(" "));
 console.log("OK: " + screens + " screens, " + Object.keys(heard).length + " of " + all.length + " lines heard");

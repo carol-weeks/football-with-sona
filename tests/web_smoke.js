@@ -52,7 +52,7 @@ app.whenReady().then(async () => {
       }
       ok(st.page === "final" && /You won|You lost/.test(shown.text), "the game finished"); S.voices = S.sounds = true;
       ok(JSON.parse(localStorage.getItem("footballwithsona")).users.Sam.game.stats.games === 1, "saved");
-      const end = scoreText(st); for (const t of ["Records", "Sign In", "Settings", "About"]) { btns().find(b => b.textContent === t).click(); }
+      const end = scoreText(st); for (const t of ["Records", "Sign In and Save", "Settings", "About"]) { btns().find(b => b.textContent === t).click(); }
       btns().find(b => b.textContent === "Play").click(); key("1"); ok(pageId === "game", "back in the game");
       ok(document.documentElement.scrollWidth <= innerWidth + 1, "nothing is wider than the phone");
       // Training camp: three lessons, by keys and by the big buttons.
@@ -69,7 +69,18 @@ app.whenReady().then(async () => {
         ok(st.page === "lessondone" && st.train.right >= st.train.list.length - 1, "lesson " + l + " done, " + st.train.right);
       }
       ok(campCount(st).passed === 3 && campCount(st, SQUAD).stars === 9 && JSON.parse(localStorage.getItem("footballwithsona")).users.Sam.game.camp.foot === 3, "the stars are saved"); S.voices = S.sounds = true;
-      return "OK web: a whole game by keys and big buttons, " + end + ", " + said.length + " things read aloud, 3 training lessons, 3 cheer lessons";`);
+      // Saving: last saved, a backup, bringing it back, a profile from a backup, a guest who signs in, staying signed in.
+      const sleep = () => tick(60); accountPage(); wide(); ok(/Last saved: today at/.test(document.getElementById("main").textContent), "last saved"); go("Save my game now"); go("Make a backup"); wide(); const code = document.getElementById("code").value; ok(code.startsWith("FWS1."), "a code"); go("Copy the code"); await sleep(); ok(/Copied|did not let/.test(said[said.length - 1]), "copy answers");
+      const games = storyOf().stats.games; storyOf().stats.games = 99; accountPage(); go("Bring back a saved game"); wide(); ok(document.activeElement.id === "code", "the box has the focus"); document.getElementById("code").value = "nonsense"; go("Bring back this game"); ok(pageId === "bringback" && said[said.length - 1].includes("not a Football with Sona"), "a bad code");
+      document.getElementById("code").value = code; go("Bring back this game"); ok(pageId === "replace", "it asks first"); wide(); go("No, keep"); ok(storyOf().stats.games === 99, "no keeps the game"); go("Bring back a saved game"); document.getElementById("code").value = code; go("Bring back this game"); go("Yes, use"); ok(storyOf().stats.games === games && pageId === "story", "the game is back");
+      signInPage(); go("Bring back a saved game"); document.getElementById("code").value = code; go("Bring back this game"); ok(user === "Sam 2" && storyOf().stats.games === games, "a profile from a backup");
+      signInPage(); go("Play as a guest"); st = guestGame; st.name = "Gus"; st.page = "hub"; accountPage(); go("Sign in as someone else"); P.users.New = { salt: "", hash: "", settings: {}, game: null }; useProfile("New"); ok(storyOf().name === "Gus", "a guest's game goes into an empty profile");
+      accountPage(); go("Stay signed in: No"); ok(document.activeElement.textContent === "Stay signed in: Yes", "the focus stays on the button");
+      return "OK web: a whole game by keys and big buttons, " + end + ", " + said.length + " things read aloud, 3 training lessons, 3 cheer lessons, backups";`);
+    await new Promise(r => { win.webContents.once("did-finish-load", r); win.webContents.reload(); });
+    await run(`await tick(300); ok(signedIn && user === "New" && pageId === "story", "still signed in after opening again: " + user + " " + pageId); btns(); signInPage(); return 1;`);
+    await new Promise(r => { win.webContents.once("did-finish-load", r); win.webContents.reload(); });
+    await run(`await tick(300); ok(!signedIn && pageId === "signin", "after switching, it asks who is playing"); return 1;`);
   } catch (e) { out = "FAILED " + e.message; }
   await shot("end"); console.log(out);
   if (errors.length) console.log("CONSOLE: " + errors.slice(0, 5).join(" | "));

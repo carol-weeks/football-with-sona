@@ -70,7 +70,7 @@ D=$DATA/football-with-sona-program
 say "Installing into $D."
 rm -rf "$D.new"
 mkdir -p "$D.new/www" "$D.new/linux" "$BIN" "$DATA/applications" "$DATA/icons/hicolor/scalable/apps"
-cp -r "$SRC"/www/lines.js "$SRC"/www/world.js "$SRC"/www/football.js "$SRC"/www/voices "$SRC"/www/sfx "$D.new/www/"
+cp -r "$SRC"/www/lines.js "$SRC"/www/world.js "$SRC"/www/football.js "$SRC"/www/saves.js "$SRC"/www/voices "$SRC"/www/sfx "$D.new/www/"
 cp "$SRC"/linux/main.js "$SRC"/linux/speak_helper.py "$SRC"/linux/app_voices.py "$D.new/linux/"
 cp "$SRC/LICENSE" "$D.new/"
 rm -rf "$D"; mv "$D.new" "$D"

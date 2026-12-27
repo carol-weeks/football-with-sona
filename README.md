@@ -51,7 +51,9 @@ Number keys choose plays (0 is a time out). S is the score, D is the down and wh
 
 ## Saving
 
-Make a profile (a password is optional) and your game saves by itself after every play. Everything stays on your own device.
+Make a profile (a password is optional) and your game saves by itself after every play. You can stay signed in, and a guest can make a profile later and keep the game.
+
+A backup code or a backup file holds your whole game. Use it to move your game to another phone or computer, or to keep it safe. There is no online account: everything stays on your own device, unless you copy the code somewhere yourself.
 
 ## Install
 
