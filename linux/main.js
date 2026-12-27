@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Sona Football for Linux: GTK 3, run with GJS.
+// Football with Sona for Linux: GTK 3, run with GJS.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // The game, voices and sounds are shared with the phone, Windows and web app (in ../www).
 imports.gi.versions.Gtk = "3.0";
@@ -10,10 +10,10 @@ const System = imports.system;
 let Gst = null;
 try { imports.gi.versions.Gst = "1.0"; Gst = imports.gi.Gst; Gst.init(null); } catch (e) { Gst = null; }
 
-const APP_ID = "org.sona.SonaFootball";
+const APP_ID = "org.sona.FootballWithSona";
 const HERE = GLib.path_get_dirname(System.programPath || System.programInvocationName);
-const WWW = GLib.getenv("SONA_FOOTBALL_WWW") || GLib.build_filenamev([HERE, "..", "www"]);
-const SILENT = !!GLib.getenv("SONA_FOOTBALL_SILENT");   // tests: no speech, no sound
+const WWW = GLib.getenv("FOOTBALL_WITH_SONA_WWW") || GLib.build_filenamev([HERE, "..", "www"]);
+const SILENT = !!GLib.getenv("FOOTBALL_WITH_SONA_SILENT");   // tests: no speech, no sound
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
 const FILES = ["lines.js", "world.js", "football.js"];
 const NS = (0, eval)(FILES.map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
@@ -21,7 +21,7 @@ const NS = (0, eval)(FILES.map(f => readText(GLib.build_filenamev([WWW, f]))).jo
 const NAME = NS.APP_NAME;
 
 // ---- Settings and profiles ---------------------------------------------------------------
-const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), "sona-football"]);
+const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), "football-with-sona"]);
 const PROFILES = GLib.build_filenamev([CONFIG_DIR, "profiles.json"]);
 const DEFAULTS = { speech: true, speakMenus: null, rate: 175, voices: true, sounds: true, effectsVolume: 80, crowdVolume: 35, large: false, contrast: false };
 function loadStore() { try { const st = JSON.parse(readText(PROFILES)); st.users = st.users || {}; return st; } catch (e) { return { last: null, users: {} }; } }
@@ -250,7 +250,7 @@ class Win {
     const playing = g.game && !g.game.done, info = "Coach " + g.name + ", " + NS.rankOf(g) + "." + (g.team ? " Team: " + NS.fullName(g, g.team) + "." : "") + (playing ? " You are in the middle of a game: " + NS.scoreText(g) + "." : "");
     const cont = this.plain(playing ? "1. Go on with your game" : "1. Play", () => { if (playing && !g.live && g.page === "hub") g.page = "resume"; this.play(g); });
     const fresh = this.plain("2. Start over with a new coach", () => this.confirmNew());
-    this.page("story", "Sona Football", [this.label(info), cont, fresh, this.button("Hear my _records", () => this.journalPage())], cont, null, "story");
+    this.page("story", "Football with Sona", [this.label(info), cont, fresh, this.button("Hear my _records", () => this.journalPage())], cont, null, "story");
     this.keyFn = k => { if (k === "1") { cont.clicked(); return true; } if (k === "2") { fresh.clicked(); return true; } return false; };
     this.say((greet ? greet + " " : "") + info + " Press 1 to " + (playing ? "go on with your game" : "play") + ", or 2 to start over.", true);
   }
@@ -447,7 +447,7 @@ class Win {
   }
   quit() { this.clearTimers(); this.stopLive(); this.audio.stopAll(); this.speaker.close(); this.persist(); this.win.destroy(); }
 }
-function logError(e) { try { printerr("Sona Football: " + e.message + "\n" + e.stack); } catch (x) { /* nothing */ } }
+function logError(e) { try { printerr("Football with Sona: " + e.message + "\n" + e.stack); } catch (x) { /* nothing */ } }
 // A check for tests: play the game with the keys on a hidden screen, then quit.
 function selfTest(w) {
   const check = (c, m) => { if (!c) throw new Error("self test: " + m); };
@@ -481,6 +481,6 @@ let main = null;
 app.connect("activate", () => {
   if (main) { main.win.present(); return; }
   main = new Win(app);
-  if (GLib.getenv("SONA_FOOTBALL_SELFTEST")) GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => { try { selfTest(main); } catch (e) { print("SELFTEST FAILED " + e.message + "\n" + e.stack); main.quit(); } return false; });
+  if (GLib.getenv("FOOTBALL_WITH_SONA_SELFTEST")) GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => { try { selfTest(main); } catch (e) { print("SELFTEST FAILED " + e.message + "\n" + e.stack); main.quit(); } return false; });
 });
 app.run([System.programInvocationName].concat(ARGV));

@@ -27,7 +27,7 @@ app.whenReady().then(async () => {
       go("New profile"); const ins = document.querySelectorAll("#main input"); ins[0].value = "Sam"; ins[1].value = ins[2].value = "pw1"; go("Make my profile"); await tick(300);
       await until(() => document.activeElement.id === "answer", "the name box");
       const nm = document.getElementById("answer"); nm.value = "Casey"; nm.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-      ok(st.page === "teams", "choose a team"); key("1"); ok(st.team === "anchors" && st.page === "hub", "the anchors");
+      ok(st.page === "teams", "choose a team"); key("1"); ok(st.team === "sonateam" && st.page === "hub", "Sona Team");
       const b = await loadSound("voices/c_big_1"); ok(b && b.duration > 0.4 && b.numberOfChannels === 2, "a recorded voice loads"); ok((await loadSound("sfx/crowd")).duration > 20, "the crowd loads");
       ok(talk && talk.list, "the announcer is talking"); await until(() => !talk, "the talk ends"); ok(document.activeElement.tagName === "BUTTON", "then a button has the focus");
       key("1"); key("1"); ok(st.page === "toss" && document.querySelector("canvas"), "the coin toss, with the field"); key("Enter"); ok(!talk && said[said.length - 1].includes("Heads or tails"), "Enter skips the voices");
@@ -51,7 +51,7 @@ app.whenReady().then(async () => {
         if (g % 200 === 0) await tick(1);
       }
       ok(st.page === "final" && /You won|You lost/.test(shown.text), "the game finished"); S.voices = S.sounds = true;
-      ok(JSON.parse(localStorage.getItem("sonafootball")).users.Sam.game.stats.games === 1, "saved");
+      ok(JSON.parse(localStorage.getItem("footballwithsona")).users.Sam.game.stats.games === 1, "saved");
       const end = scoreText(st); for (const t of ["Records", "Sign In", "Settings", "About"]) { btns().find(b => b.textContent === t).click(); }
       btns().find(b => b.textContent === "Play").click(); key("1"); ok(pageId === "game", "back in the game");
       ok(document.documentElement.scrollWidth <= innerWidth + 1, "nothing is wider than the phone");

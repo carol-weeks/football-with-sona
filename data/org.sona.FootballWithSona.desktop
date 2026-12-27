@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Sona Football
+Name=Football with Sona
 Comment=American football for blind and sighted players, with announcers, a referee and a cheering crowd
-Exec=sona-football
-Icon=org.sona.SonaFootball
+Exec=football-with-sona
+Icon=org.sona.FootballWithSona
 Terminal=false
 Categories=Game;SportsGame;
 Keywords=football;touchdown;sports;team;quarterback;accessible;blind;

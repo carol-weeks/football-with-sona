@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Sona Football: cuts and mixes the sounds in www/sfx, as 24-bit, 48,000 Hz, stereo FLAC.
+# Football with Sona: cuts and mixes the sounds in www/sfx, as 24-bit, 48,000 Hz, stereo FLAC.
 #   python3 art/build_sounds.py <folder with crowd.wav and whistle48.wav> <Open World sounds folder> www/sfx
 # See www/sfx/SOURCES.md for where the recordings come from. It needs numpy, scipy and soundfile.
 # Copyright (C) 2026 Carol and Josh (jhdrummer3).

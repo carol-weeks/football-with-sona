@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Sona Football: the teams, plays, badges and help. Every team and person is made up.
+// Football with Sona: the teams, plays, badges and help. Every team and person is made up.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.0.0", APP_NAME = "Sona Football";
+var VERSION = "1.0.0", APP_NAME = "Football with Sona";
 // Strengths go from 1 to 5. c1 and c2 are the jersey colors for the drawn field.
 var TEAMS = [
-  { k: "anchors", city: "Harbor City", look: "navy blue and white", c1: "#12336b", c2: "#ffffff", run: 3, pass: 4, def: 3, kick: 3 },
+  { k: "sonateam", city: "", look: "bright blue and gold", c1: "#1666d8", c2: "#ffd75e", run: 3, pass: 4, def: 3, kick: 3 },
   { k: "thunderbolts", city: "Storm Valley", look: "yellow and black", c1: "#f2c200", c2: "#111111", run: 4, pass: 3, def: 3, kick: 3 },
   { k: "lumberjacks", city: "Cedar Falls", look: "red and green", c1: "#b3261e", c2: "#d8f0d0", run: 5, pass: 2, def: 3, kick: 3 },
   { k: "rattlers", city: "Red Canyon", look: "copper and tan", c1: "#a4501c", c2: "#f3e0c0", run: 3, pass: 3, def: 4, kick: 3 },
@@ -61,7 +61,7 @@ var LEARN = [
 ];
 var SOUND_LESSONS = [["rush_l", "A tackler on your left. Press the Right arrow to get away."], ["rush_r", "A tackler on your right. Press the Left arrow to get away."], ["rush_m", "A tackler right in front of you. Press the Up arrow to jump over."],
   ["dodge", "You got away from the tackler."], ["tackle", "A tackle."], ["throw", "The ball is thrown."], ["catch", "A catch."], ["pressure", "The defense is closing in. Throw the ball now!"], ["whistle", "The referee's whistle. The play is over."]];
-var HELP_TEXT = "Sona Football is American football for blind and sighted players. You choose your team, call the plays, and then play them by ear.\n\n" +
+var HELP_TEXT = "Football with Sona is American football for blind and sighted players. You choose your team, call the plays, and then play them by ear.\n\n" +
 "Who you will hear\nBuzz Harlan calls every play. Tess Morgan sits next to Buzz and tells you what she thinks. The referee makes the calls. Big Earl, the stadium announcer, gives the score. Your players shout to you on the field.\n\n" +
 "Calling plays\nPress a number to choose a play. You can press it while the voices are still talking. When the other team has the ball, choose a defense.\n\n" +
 "Running with the ball\nTacklers come from the left, from the right, or from the front. Get away from them. Tackler on your left: press the Right arrow. Tackler on your right: press the Left arrow. Tackler in front: press the Up arrow to jump over.\n\n" +

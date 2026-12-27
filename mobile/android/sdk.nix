@@ -1,4 +1,4 @@
-# The Android tools needed to build Sona Football for Android.
+# The Android tools needed to build Football with Sona for Android.
 let
   pkgs = import <nixpkgs> {
     config = { allowUnfree = true; android_sdk.accept_license = true; };

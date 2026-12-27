@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Build Sona Football for Android: cd mobile/android && nix-shell sdk.nix --run ./build.sh
-# Makes build/SonaFootball.apk with the app from ../www, signed with release.keystore.
+# Build Football with Sona for Android: cd mobile/android && nix-shell sdk.nix --run ./build.sh
+# Makes build/FootballWithSona.apk with the app from ../www, signed with release.keystore.
 # Keep release.keystore and its password file safe (they are not in git):
 # phones only accept updates signed with the same key.
 set -euo pipefail
@@ -28,9 +28,9 @@ if [ ! -f release.keystore ]; then
   chmod 600 release.keystore.password
   keytool -genkeypair -keystore release.keystore -storepass "$PASS" -keypass "$PASS" \
     -alias sonafootball -keyalg RSA -keysize 3072 -validity 10000 \
-    -dname "CN=Sona Football" >/dev/null 2>&1
+    -dname "CN=Football with Sona" >/dev/null 2>&1
 fi
 "$BT/apksigner" sign --ks release.keystore --ks-key-alias sonafootball \
-  --ks-pass file:release.keystore.password --out build/SonaFootball.apk build/aligned.apk
-"$BT/apksigner" verify build/SonaFootball.apk
-echo "Built build/SonaFootball.apk"
+  --ks-pass file:release.keystore.password --out build/FootballWithSona.apk build/aligned.apk
+"$BT/apksigner" verify build/FootballWithSona.apk
+echo "Built build/FootballWithSona.apk"

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Sona Football for phones (Android), Windows and web browsers (iPhone too).
+// Football with Sona for phones (Android), Windows and web browsers (iPhone too).
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // The game, voices and sounds are the same files the Linux app uses.
 "use strict";
 const NAME = APP_NAME;
 const $ = id => document.getElementById(id);
 const native = window.AppNative || null;
-const KEY = "sonafootball";
+const KEY = "footballwithsona";
 function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.users) return v; } catch (e) { /* none yet */ } return { last: null, users: {} }; }
 const P = load();
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(P)); return true; } catch (e) { say("Could not save. The storage for this app may be full.", true); return false; } }
@@ -170,13 +170,13 @@ let st = null, shown = null;
 function storyPage(greet) {
   const g = storyOf();
   if (!g || !g.name) {
-    page("story", "Sona Football", [p_("Make a new coach to begin.")], null, null, "story");
+    page("story", "Football with Sona", [p_("Make a new coach to begin.")], null, null, "story");
     return beginNew(greet);
   }
   const playing = g.game && !g.game.done, info = "Coach " + g.name + ", " + rankOf(g) + "." + (g.team ? " Team: " + fullName(g, g.team) + "." : "") + (playing ? " You are in the middle of a game: " + scoreText(g) + "." : "");
   const cont = btn(playing ? "1. Go on with your game" : "1. Play", () => { if (playing && !g.live && g.page === "hub") g.page = "resume"; play(g); });
   const fresh = btn("2. Start over with a new coach", () => confirmNew());
-  page("story", "Sona Football", [p_(info), cont, fresh, btn("Hear my records", () => journalPage())], cont, null, "story");
+  page("story", "Football with Sona", [p_(info), cont, fresh, btn("Hear my records", () => journalPage())], cont, null, "story");
   keyFn = e => { if (e.key === "1") { cont.click(); return true; } if (e.key === "2") { fresh.click(); return true; } return false; };
   say((greet ? greet + " " : "") + info + " Press 1 to " + (playing ? "go on with your game" : "play") + ", or 2 to start over.", true);
 }

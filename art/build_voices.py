@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Sona Football: records every line of www/lines.js into www/voices, as 24-bit, 48,000 Hz, stereo FLAC.
+# Football with Sona: records every line of www/lines.js into www/voices, as 24-bit, 48,000 Hz, stereo FLAC.
 #   node -e 'eval(require("fs").readFileSync("www/lines.js","utf8")+";console.log(JSON.stringify(LINES))"' > lines.json
 #   python3 art/build_voices.py lines.json www/voices [part parts]
 # To record some lines again: REDO="p_int_1 c_big_2" (REDO_SPEED=0.95 to change the speed).

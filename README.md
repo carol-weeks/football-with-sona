@@ -1,10 +1,10 @@
-# Sona Football
+# Football with Sona
 
 American football for blind and sighted players. Choose your team, call the plays, and then run, pass, kick and tackle by ear. Recorded, human-sounding voices tell you everything: two commentators, a referee, a stadium announcer who gives the score, and your players on the field.
 
 Everything works with the keyboard, a screen reader, or a touch screen. Sighted players also get a drawn field with a scoreboard.
 
-Runs on Linux (GTK 3), Android, Windows and in any web browser (iPhone too): https://sona-groop.github.io/sona-football/
+Runs on Linux (GTK 3), Android, Windows and in any web browser (iPhone too): https://sona-groop.github.io/football-with-sona/
 
 ## Who you will hear
 
@@ -17,7 +17,7 @@ Runs on Linux (GTK 3), Android, Windows and in any web browser (iPhone too): htt
 
 ## Your team
 
-Choose one of 16 teams, each with its own strengths in running, passing, defense and kicking. Or make your own: type your city, then choose from 30 names, your colors, and what your team is good at. The announcers say your team's name.
+Choose one of 16 teams, starting with Sona Team, each with its own strengths in running, passing, defense and kicking. Or make your own: type your city, then choose from 30 names, your colors, and what your team is good at. The announcers say your team's name.
 
 All teams and people are made up. Real league and team names belong to other companies, so they are not used.
 
@@ -53,7 +53,7 @@ Make a profile (a password is optional) and your game saves by itself after ever
 
 Linux, with Nix (Sona, NixOS): `nix-build` in this folder, or run `bash scripts/build-linux.sh`. On other Linux systems the same script installs it for your user (it needs GJS, GTK 3 and GStreamer).
 
-Windows: SonaFootball-Setup.exe on the release page. Android: SonaFootball.apk on the release page.
+Windows: FootballWithSona-Setup.exe on the release page. Android: FootballWithSona.apk on the release page.
 
 ## Voices and sounds
 
@@ -63,11 +63,11 @@ The voices were made with Kokoro-82M (Apache 2.0), a computer voice, by `art/bui
 
 - `www/lines.js`: every line that is spoken. `www/world.js`: teams, plays, badges, help. `www/football.js`: the game engine.
 - `www/app.js`: the phone, Windows and web app. `linux/main.js`: the Linux app.
-- `node tests/test_football.js`: robot coaches play whole games and seasons. `tests/web_smoke.js` (Electron) and `SONA_FOOTBALL_SELFTEST=1` (Linux) test the real apps on a hidden screen.
+- `node tests/test_football.js`: robot coaches play whole games and seasons. `tests/web_smoke.js` (Electron) and `FOOTBALL_WITH_SONA_SELFTEST=1` (Linux) test the real apps on a hidden screen.
 
 ## License
 
-Sona Football
+Football with Sona
 Copyright (C) 2026 Carol and Josh (jhdrummer3)
 
 Free software under the GNU Affero General Public License, version 3 or later. See LICENSE. The crowd recording is CC BY 4.0.

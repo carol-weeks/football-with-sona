@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Sona Football: every line that is spoken by a recorded voice. The words shown on the screen
+// Football with Sona: every line that is spoken by a recorded voice. The words shown on the screen
 // come from here too, so the screen and the voices always say the same thing.
 // art/build_voices.py records them into www/voices/<id>.flac.
 // The first letter of an id is the speaker: p play-by-play, c color commentator, r referee,
@@ -11,9 +11,9 @@ var CAST = {
 };
 // Every name a team can have. The first 16 are the league; the rest are for teams you make yourself.
 var NICKS = {
-  anchors: "Anchors", thunderbolts: "Thunderbolts", lumberjacks: "Lumberjacks", rattlers: "Rattlers", polarbears: "Polar Bears", barracudas: "Barracudas", hammers: "Hammers", tornadoes: "Tornadoes",
+  sonateam: "Sona Team", thunderbolts: "Thunderbolts", lumberjacks: "Lumberjacks", rattlers: "Rattlers", polarbears: "Polar Bears", barracudas: "Barracudas", hammers: "Hammers", tornadoes: "Tornadoes",
   owls: "Owls", moose: "Moose", bison: "Bison", cougars: "Cougars", gators: "Gators", scorpions: "Scorpions", comets: "Comets", knights: "Knights",
-  dragons: "Dragons", tigers: "Tigers", wildcats: "Wildcats", wolves: "Wolves", sharks: "Sharks", hawks: "Hawks", rockets: "Rockets", pirates: "Pirates",
+  anchors: "Anchors", dragons: "Dragons", tigers: "Tigers", wildcats: "Wildcats", wolves: "Wolves", sharks: "Sharks", hawks: "Hawks", rockets: "Rockets", pirates: "Pirates",
   wizards: "Wizards", unicorns: "Unicorns", firebirds: "Firebirds", bulldogs: "Bulldogs", shootingstars: "Shooting Stars", monarchs: "Monarchs"
 };
 var ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
@@ -25,7 +25,7 @@ var ORD = ["", "First", "Second", "Third", "Fourth"], QUARTERS = ["", "first qua
 // Groups of lines: one is chosen each time, so the talk stays fresh.
 var GROUPS = {
   // ---- Buzz Harlan calls the plays
-  p_hello: ["Hello, everybody, and welcome to Sona Football!", "Good afternoon, football fans! Welcome to Sona Football!", "It is game day, and you are in the right place! Welcome to Sona Football!"],
+  p_hello: ["Hello, everybody, and welcome to Football with Sona!", "Good afternoon, football fans! Welcome to Football with Sona!", "It is game day, and you are in the right place! Welcome to Football with Sona!"],
   p_playoff: ["Welcome to the playoffs! Win, and you play again. Lose, and you go home!"],
   p_bowl: ["This is it! The biggest game of the year! Welcome to the Sona Bowl!"],
   p_kickoff: ["Here comes the kickoff. It's high, and it's deep.", "The kick is away!", "And we are ready for the kickoff. There it goes!"],
@@ -123,9 +123,9 @@ var LINES = {};
   var g, k, i, d, n;
   for (g in GROUPS) GROUPS[g].forEach(function (t, j) { LINES[g + "_" + (j + 1)] = t; });
   for (k in NICKS) {
-    var N = NICKS[k];
-    LINES["p_ball_" + k] = "The " + N + " have the ball."; LINES["p_td_" + k] = "Touchdown, " + N + "!"; LINES["p_win_" + k] = "The " + N + " win the game!"; LINES["p_team_" + k] = "It's the " + N + ".";
-    LINES["r_time_" + k] = "Time out, " + N + "."; LINES["r_rec_" + k] = "The " + N + " will receive the kickoff."; LINES["s_" + k] = N + ","; LINES["s_lead_" + k] = "The " + N + " lead.";
+    var N = NICKS[k], one = k === "sonateam", The = one ? N : "The " + N;   // "Sona Team has", but "The Owls have"
+    LINES["p_ball_" + k] = The + (one ? " has" : " have") + " the ball."; LINES["p_td_" + k] = "Touchdown, " + N + "!"; LINES["p_win_" + k] = The + (one ? " wins" : " win") + " the game!"; LINES["p_team_" + k] = "It's " + (one ? "" : "the ") + N + ".";
+    LINES["r_time_" + k] = "Time out, " + N + "."; LINES["r_rec_" + k] = The + " will receive the kickoff."; LINES["s_" + k] = N + ","; LINES["s_lead_" + k] = The + (one ? " leads." : " lead.");
   }
   for (d = 1; d <= 4; d++) {
     for (n = 1; n <= 25; n++) LINES["p_d" + d + "_" + n] = ORD[d] + " and " + words(n) + ".";

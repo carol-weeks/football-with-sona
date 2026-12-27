@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Sona Football for Windows: shows the app in ../../www in a window that
+// Football with Sona for Windows: shows the app in ../../www in a window that
 // NVDA, JAWS and Narrator can read. It never uses the internet.
 "use strict";
 const { app, BrowserWindow, Menu, ipcMain, session } = require("electron");
@@ -16,7 +16,7 @@ app.whenReady().then(() => {
     { role: "editMenu" },
     { label: "&View", submenu: [{ role: "zoomIn" }, { role: "zoomOut" }, { role: "resetZoom" }, { role: "togglefullscreen" }] }
   ]));
-  win = new BrowserWindow({ width: 1000, height: 760, title: "Sona Football", icon: path.join(__dirname, "icon.ico"),
+  win = new BrowserWindow({ width: 1000, height: 760, title: "Football with Sona", icon: path.join(__dirname, "icon.ico"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), sandbox: true, contextIsolation: true, nodeIntegration: false } });
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", e => e.preventDefault());

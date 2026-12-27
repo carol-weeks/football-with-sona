@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Sona Football for Linux: build and install it for your user. No root needed.
+# Football with Sona for Linux: build and install it for your user. No root needed.
 # Copyright (C) 2026 Carol and Josh (jhdrummer3).
 #
 # From a copy of the source:   bash scripts/build-linux.sh
 # Or download and install the newest version in one step:
-#   curl -fsSL https://raw.githubusercontent.com/sona-groop/sona-football/main/scripts/build-linux.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/sona-groop/football-with-sona/main/scripts/build-linux.sh | bash
 #
 # With Nix (Sona, NixOS) it builds with Nix and adds it to your Nix profile.
 # Elsewhere it needs GJS with GTK 3 and GStreamer, and copies the app into
-# ~/.local/share/sona-football-program. Your saved games are not touched.
+# ~/.local/share/football-with-sona-program. Your saved games are not touched.
 set -euo pipefail
 
-REPO=sona-groop/sona-football
-APP=sona-football
+REPO=sona-groop/football-with-sona
+APP=football-with-sona
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}
 BIN=$HOME/.local/bin
 say() { printf '%s\n' "$*"; }
@@ -21,7 +21,7 @@ die() { say "Error: $*" >&2; exit 1; }
 
 case "$(uname -s)" in
   Linux) ;;
-  *) die "this script is for Linux. Windows has SonaFootball-Setup.exe on the GitHub release page, and any web browser can open https://sona-groop.github.io/sona-football/" ;;
+  *) die "this script is for Linux. Windows has FootballWithSona-Setup.exe on the GitHub release page, and any web browser can open https://sona-groop.github.io/football-with-sona/" ;;
 esac
 
 # Run from a copy of the source? Then build that copy; else download it.
@@ -30,14 +30,14 @@ WORK=""
 if [ -f "$HERE/../www/football.js" ]; then
   SRC=$(cd "$HERE/.." && pwd)
 else
-  WORK=$(mktemp -d "${TMPDIR:-/tmp}/sona-football-build.XXXXXX")
+  WORK=$(mktemp -d "${TMPDIR:-/tmp}/football-with-sona-build.XXXXXX")
   trap 'rm -rf "$WORK"' EXIT
-  say "Downloading Sona Football from GitHub (about 60 MB, with all the recorded voices)."
+  say "Downloading Football with Sona from GitHub (about 60 MB, with all the recorded voices)."
   curl -fsSL --retry 3 "https://github.com/$REPO/archive/refs/heads/main.tar.gz" | tar xz -C "$WORK"
   SRC=$(echo "$WORK"/*/); SRC=${SRC%/}
 fi
 
-if command -v nix-build >/dev/null && [ -z "${SONA_FOOTBALL_NO_NIX:-}" ]; then
+if command -v nix-build >/dev/null && [ -z "${FOOTBALL_WITH_SONA_NO_NIX:-}" ]; then
   say "Nix found. Building with Nix."
   OUT=$(nix-build -Q "$SRC" --no-out-link)
   NIX="nix --extra-experimental-features nix-command"
@@ -47,7 +47,7 @@ if command -v nix-build >/dev/null && [ -z "${SONA_FOOTBALL_NO_NIX:-}" ]; then
   else
     nix-env -i "$OUT" >/dev/null
   fi
-  say "Installed. Open Sona Football from the Games menu, or run: $APP"
+  say "Installed. Open Football with Sona from the Games menu, or run: $APP"
   exit 0
 fi
 
@@ -66,7 +66,7 @@ if [ ${#missing[@]} -gt 0 ]; then
 fi
 command -v espeak-ng >/dev/null || command -v spd-say >/dev/null || say "Note: no speech found. Install espeak-ng or speech-dispatcher to hear the app talk."
 
-D=$DATA/sona-football-program
+D=$DATA/football-with-sona-program
 say "Installing into $D."
 rm -rf "$D.new"
 mkdir -p "$D.new/www" "$D.new/linux" "$BIN" "$DATA/applications" "$DATA/icons/hicolor/scalable/apps"
@@ -79,8 +79,8 @@ cat > "$BIN/$APP" <<SH
 exec gjs "$D/linux/main.js" "\$@"
 SH
 chmod +x "$BIN/$APP"
-cp "$SRC/data/org.sona.SonaFootball.svg" "$DATA/icons/hicolor/scalable/apps/"
-sed "s|^Exec=.*|Exec=$BIN/$APP|" "$SRC/data/org.sona.SonaFootball.desktop" > "$DATA/applications/org.sona.SonaFootball.desktop"
+cp "$SRC/data/org.sona.FootballWithSona.svg" "$DATA/icons/hicolor/scalable/apps/"
+sed "s|^Exec=.*|Exec=$BIN/$APP|" "$SRC/data/org.sona.FootballWithSona.desktop" > "$DATA/applications/org.sona.FootballWithSona.desktop"
 command -v update-desktop-database >/dev/null && update-desktop-database "$DATA/applications" 2>/dev/null || true
-say "Installed. Open Sona Football from the Games menu, or run: $BIN/$APP"
+say "Installed. Open Football with Sona from the Games menu, or run: $BIN/$APP"
 case ":$PATH:" in *":$BIN:"*) ;; *) say "Note: $BIN is not on your PATH, so use the full path above or the menu." ;; esac
