@@ -67,7 +67,7 @@ function sayTalk(list, done) {
       const x = run.list.shift(), late = new Promise(r => setTimeout(() => r(null), 5000)), b = await Promise.race([loadSound(x.v ? "voices/" + x.v : "sfx/" + x.s), late]);
       if (talk !== run) return;
       if (!b) continue;
-      const wait = x.v || x.wait, vol = x.v ? S.effectsVolume / 80 : S.effectsVolume / 100 * (/^(band|cheer|groan)$/.test(x.s) ? 0.55 : 0.9);
+      const wait = x.v || x.wait, vol = x.v ? S.effectsVolume / 80 : S.effectsVolume / 100 * (/^(band|cheer\d?|groan)$/.test(x.s) ? 0.55 : 0.9);
       if (!wait) { startBuffer(b, vol); continue; }
       await new Promise(r => { run.go = r; run.now = startBuffer(b, vol, r); setTimeout(r, b.duration * 1000 + 1500); });
     }

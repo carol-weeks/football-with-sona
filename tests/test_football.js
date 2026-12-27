@@ -10,7 +10,7 @@ function look(scr) {
   screens++;
   ok(scr && scr.title && typeof scr.text === "string" && !/undefined|NaN|null/.test(scr.title + scr.text + scr.choices.map(c => c.label).join()), "bad text: " + JSON.stringify(scr));
   ok(scr.live || scr.choices.length || scr.input, "a dead end: " + scr.title); ok(scr.choices.length <= 10, "too many choices on " + scr.title);
-  for (const t of scr.talk) { if (t.v) { ok(LINES[t.v], "no line " + t.v); heard[t.v] = 1; } else ok(t.s, "talk"); }
+  for (const t of scr.talk) { if (t.v) { ok(LINES[t.v], "no line " + t.v); heard[t.v] = 1; } else ok(t.s && fs.existsSync(path.join(W, "sfx", t.s + ".flac")), "no sound " + t.s); }
   return scr;
 }
 function sane(g) { ok(g.ball >= 1 && g.ball <= 99 && g.down >= 1 && g.down <= 4 && g.first > g.ball && g.first <= 100 && g.clock >= 0 && g.score[0] >= 0 && g.score.every(Number.isInteger) && Number.isInteger(g.ball), "bad game: " + JSON.stringify(g)); }

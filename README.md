@@ -13,7 +13,7 @@ Runs on Linux (GTK 3), Android, Windows and in any web browser (iPhone too): htt
 - The referee does the coin toss, the penalties, the first downs and the scores.
 - Big Earl, the stadium announcer, gives the score and the time.
 - Your quarterback calls for the ball, and your players shout to you.
-- A real stadium crowd cheers and groans.
+- The crowd, the cheers and the referee's whistle were recorded at real American football games.
 
 ## Your team
 
@@ -57,7 +57,7 @@ Windows: FootballWithSona-Setup.exe on the release page. Android: FootballWithSo
 
 ## Voices and sounds
 
-The voices were made with Kokoro-82M (Apache 2.0), a computer voice, by `art/build_voices.py`. They are not recordings of real announcers. Where the sounds come from is in `www/sfx/SOURCES.md`; the crowd is by Torsten Nilsson, Work With Sounds (CC BY 4.0). All voices and sounds are 24-bit, 48,000 Hz, stereo.
+The voices were made with Kokoro-82M (Apache 2.0), a computer voice, by `art/build_voices.py`. They are not recordings of real announcers. Where the sounds come from is in `www/sfx/SOURCES.md`; the crowd, cheers and whistle are from real football games, shared under Creative Commons licenses. All voices and sounds are 24-bit, 48,000 Hz, stereo.
 
 ## For developers
 
@@ -70,4 +70,4 @@ The voices were made with Kokoro-82M (Apache 2.0), a computer voice, by `art/bui
 Football with Sona
 Copyright (C) 2026 Carol and Josh (jhdrummer3)
 
-Free software under the GNU Affero General Public License, version 3 or later. See LICENSE. The crowd recording is CC BY 4.0.
+Free software under the GNU Affero General Public License, version 3 or later. See LICENSE. The football game recordings have Creative Commons licenses; see `www/sfx/SOURCES.md`.

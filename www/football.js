@@ -28,7 +28,8 @@ function fixState(s) {
 var TALK = [];
 function line(id) { if (LINES[id]) TALK.push({ v: id }); }
 function any(st, group) { var g = GROUPS[group], last = (st.lastSaid = st.lastSaid || {}), n = ri(st, 1, g.length); if (g.length > 1 && last[group] === n) n = n % g.length + 1; last[group] = n; line(group + "_" + n); }
-function snd(name, wait) { TALK.push({ s: name, wait: !!wait }); }
+var CHEERS = ["cheer", "cheer2", "cheer3"], cheers = 0;   // three real touchdown crowds take turns
+function snd(name, wait) { if (name === "cheer") name = CHEERS[cheers++ % 3]; TALK.push({ s: name, wait: !!wait }); }
 function color(st, group, chance) { if (st.opts.chatter === "full" && rnd(st) < chance) any(st, group); }
 function talkText(talk) {
   var out = [], who = "", c, i;

@@ -77,7 +77,7 @@ class Audio {
       while (run.list.length) {
         const x = run.list.shift();
         if (x.v) { if (!this.settings.voices) continue; run.now = this.start(this.file(x.v, "voices"), this.settings.effectsVolume / 80, step); if (run.now) return; }
-        else if (this.settings.sounds) { const f = this.start(this.file(x.s), this.settings.effectsVolume / 100 * (x.s === "band" || x.s === "cheer" || x.s === "groan" ? 0.55 : 0.9), x.wait ? step : null); if (f && x.wait) { run.now = f; return; } }
+        else if (this.settings.sounds) { const f = this.start(this.file(x.s), this.settings.effectsVolume / 100 * (/^(band|cheer\d?|groan)$/.test(x.s) ? 0.55 : 0.9), x.wait ? step : null); if (f && x.wait) { run.now = f; return; } }
       }
       this.talk = null; this.duck(false); if (run.done) run.done();
     };
