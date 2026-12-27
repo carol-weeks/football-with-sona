@@ -504,7 +504,7 @@ function selfTest(w) {
   const e = w.win.get_focus(); check(e instanceof Gtk.Entry, "the name box has focus"); e.set_text("Casey"); e.activate();
   check(w.st.page === "teams", "choose a team"); check(w.keyFn("9") && w.keyFn("7"), "team by number key"); check(w.st.team === "comets" && w.st.page === "hub", "the Star City Comets");
   check(w.win.get_focus() instanceof Gtk.Button, "a button has focus");
-  check(w.keyFn("1") && w.keyFn("1") && w.st.page === "toss", "a quick game"); check(w.keyFn("1") && w.st.game.poss >= 0, "heads");
+  check(w.keyFn("1") && w.st.page === "toss" && w.st.game.t[1] === "sonateam", "a quick game against Sona Team"); check(w.keyFn("1") && w.st.game.poss >= 0, "heads");
   let guard = 0, plays = 0, paused = false;
   while (w.st.page !== "final" && guard++ < 60000) {
     if (w.st.page === "live") {

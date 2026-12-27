@@ -54,6 +54,9 @@ function nickName(st, k) { return NICKS[nickKey(st, k)]; }
 function fullName(st, k) { return (teamOf(st, k).city + " " + nickName(st, k)).trim(); }
 function stars(t) { return "Running " + t.run + ", passing " + t.pass + ", defense " + t.def + ", kicking " + t.kick + ", out of 5"; }
 function leagueKeys(st) { var a = TEAMS.map(function (t) { return t.k; }); if (st.own) { a = a.filter(function (k) { return k !== st.own.nick; }).slice(0, 15); a.push("own"); } return a; }
+// Sona Team plays against whatever team you choose. If you are Sona Team yourself, there is no rival, and you pick one.
+function rival(st) { return nickKey(st, st.team) === "sonateam" ? null : "sonateam"; }
+function quickGame(st) { if (rival(st)) return newGame(st, rival(st)); st.page = "quick"; st.pageNo = 0; return view(st); }
 function theyHave(st, k) { return nickKey(st, k) === "sonateam" ? "Sona Team has" : "The " + nickName(st, k) + " have"; }
 
 // ---- Badges -------------------------------------------------------------------------------------------
@@ -503,6 +506,7 @@ function punt(st) {
 function newSeason(st) {
   var keys = leagueKeys(st), i, j, t, a, weeks = [];
   for (i = keys.length - 1; i > 0; i--) { j = ri(st, 0, i); t = keys[i]; keys[i] = keys[j]; keys[j] = t; }
+  if (rival(st)) [[st.team, 0], [rival(st), 15]].forEach(function (x) { var at = keys.indexOf(x[0]), was = keys[x[1]]; keys[x[1]] = x[0]; keys[at] = was; });   // the first game is against Sona Team
   for (i = 0; i < 8; i++) { a = []; for (j = 0; j < 8; j++) a.push([keys[j], keys[15 - j]]); weeks.push(a); keys.splice(1, 0, keys.pop()); }
   var rec = {}; keys.forEach(function (k) { rec[k] = [0, 0, 0]; });
   st.season = { weeks: weeks, week: 0, rec: rec, stage: "season", bracket: null, over: false, note: "", team: st.team };
@@ -516,6 +520,13 @@ function simGame(st, a, b) {
 function addResult(rec, a, b, s) { rec[a][s[0] > s[1] ? 0 : 1]++; rec[b][s[0] > s[1] ? 1 : 0]++; rec[a][2] += s[0] - s[1]; rec[b][2] += s[1] - s[0]; }
 function standings(st) { var r = st.season.rec; return Object.keys(r).sort(function (a, b) { return r[b][0] - r[a][0] || r[b][2] - r[a][2] || (a < b ? -1 : 1); }); }
 function seasonOpp(st) { var s = st.season, list = s.stage === "season" ? s.weeks[s.week] : s.bracket, m; for (var i = 0; i < list.length; i++) { m = list[i]; if (m[0] === s.team) return m[1]; if (m[1] === s.team) return m[0]; } return null; }
+// Sona Team is always in the playoffs, on the other side, so you can only meet it in the Sona Bowl.
+function placeRival(st, t) {
+  var r = rival(st), me = t.indexOf(st.season.team), side = function (i) { return [0, 7, 3, 4].indexOf(i) >= 0; }, at, i;
+  if (!r) return;
+  at = t.indexOf(r); if (at < 0) { at = me === 7 ? 6 : 7; t[at] = r; }
+  if (side(at) === side(me)) { for (i = 7; side(i) === side(me); i--); t[at] = t[i]; t[i] = r; }
+}
 var STAGES = { quarter: "Quarterfinal", semi: "Semifinal", bowl: "The Sona Bowl" };
 function seasonResult(st, won) {
   var s = st.season, g = st.game, winners = [];
@@ -525,14 +536,14 @@ function seasonResult(st, won) {
     s.week++;
     if (s.week >= 8) {
       var t = standings(st); if (s.rec[s.team][0] === 8) award(st, "perfect");
-      if (t.indexOf(s.team) < 8) { s.stage = "quarter"; s.bracket = [[t[0], t[7]], [t[3], t[4]], [t[1], t[6]], [t[2], t[5]]]; s.note = "You are in the playoffs! You finished number " + (t.indexOf(s.team) + 1) + "."; award(st, "playoffs"); }
+      if (t.indexOf(s.team) < 8) { s.stage = "quarter"; t = t.slice(0, 8); placeRival(st, t); s.bracket = [[t[0], t[7]], [t[3], t[4]], [t[1], t[6]], [t[2], t[5]]]; s.note = "You are in the playoffs! You finished number " + (standings(st).indexOf(s.team) + 1) + "." + (rival(st) ? " Sona Team waits for you in the Sona Bowl." : ""); award(st, "playoffs"); }
       else { s.over = true; s.note = "The season is over. You finished number " + (t.indexOf(s.team) + 1) + ". The top 8 teams go to the playoffs. Try again next season!"; st.stats.seasons++; }
     } else s.note = "Week " + s.week + " is done.";
     return;
   }
   if (!won) { s.over = true; s.note = "Your season is over. You made it to the " + (s.stage === "bowl" ? "Sona Bowl" : STAGES[s.stage].toLowerCase()) + ". Well played!"; st.stats.seasons++; return; }
   if (s.stage === "bowl") { s.over = true; s.note = "You are the Sona Bowl champions!"; st.stats.seasons++; st.stats.titles++; award(st, "champ"); any(st, "p_champs"); snd("cheer"); return; }
-  s.bracket.forEach(function (m) { if (m[0] === s.team || m[1] === s.team) winners.push(s.team); else { var r = simGame(st, m[0], m[1]); winners.push(r[0] > r[1] ? m[0] : m[1]); } });
+  s.bracket.forEach(function (m) { if (m[0] === s.team || m[1] === s.team) winners.push(s.team); else if (rival(st) && m.indexOf(rival(st)) >= 0) winners.push(rival(st)); else { var r = simGame(st, m[0], m[1]); winners.push(r[0] > r[1] ? m[0] : m[1]); } });
   s.bracket = []; for (var i = 0; i < winners.length; i += 2) s.bracket.push([winners[i], winners[i + 1]]);
   s.stage = s.stage === "quarter" ? "semi" : "bowl"; s.note = "You won! Next: " + STAGES[s.stage] + ".";
 }
@@ -675,7 +686,7 @@ function openLevel(st, k, n) {
 }
 // The last minutes of a close game. Your own game waits in st.kept.
 function startDrive(st, n) {
-  var s = Math.floor(n / 10), score = LEVEL_KINDS.f[n % 10][0] === "score", opp = pick(st, leagueKeys(st).filter(function (k) { return k !== st.team; }));
+  var s = Math.floor(n / 10), score = LEVEL_KINDS.f[n % 10][0] === "score", opp = rival(st) || pick(st, leagueKeys(st).filter(function (k) { return k !== st.team; }));
   st.kept = st.game; st.live = null;
   st.game = { t: [st.team, opp], kind: "level", hard: 1 + s * 0.4, side: score ? 0 : 1, score: score ? [14, 17] : [17, 14], q: 4, clock: score ? 200 - s * 15 : 150 + s * 15, poss: score ? 0 : 1, ball: score ? 72 - s * 10 : 40 + s * 6, down: 1, first: 0, to: [3, 1], opener: 0, kick: -1, conv: -1, running: false, ot: null, done: false, half: null, fresh: true, warned: false,
     stat: [0, 1].map(function () { return { run: 0, pass: 0, first: 0, turn: 0, sacks: 0, tds: 0, pen: 0 }; }) };
@@ -765,7 +776,7 @@ function teamPages(st, title, prompt, fn, skip, extra, back) {
   cs.push(ch("More teams", function () { st.pageNo = p + 1; return view(st); })); if (extra) cs.push(extra);
   return { title: title, text: prompt + " Page " + (p + 1) + " of " + Math.ceil(keys.length / per) + ".", choices: cs, back: back };
 }
-function choose(st, k) { st.team = k; st.season = null; st.game = null; st.live = null; st.page = "hub"; line("p_team_" + nickKey(st, k)); snd("cheer"); st.note = "You are now the coach of " + (k === "sonateam" ? "" : "the ") + fullName(st, k) + "." + (st.stats.games || campCount(st).passed ? "" : " New to football? Try training camp first: it is number 3."); return view(st); }
+function choose(st, k) { st.team = k; st.season = null; st.game = null; st.live = null; st.page = "hub"; line("p_team_" + nickKey(st, k)); snd("cheer"); st.note = "You are now the coach of " + (k === "sonateam" ? "" : "the ") + fullName(st, k) + "." + (rival(st) ? " You play against Sona Team." : "") + (st.stats.games || campCount(st).passed ? "" : " New to football? Try training camp first: it is number 3."); return view(st); }
 function view(st) {
   var scr = screen(st), talk = take(), t = talkText(talk), badge = badgeText(st);
   if (scr.prompt === undefined) scr.prompt = scr.text;
@@ -781,14 +792,14 @@ function screen(st) {
   if (!st.name) return { title: "Welcome, coach", text: "Welcome to Football with Sona! You are the coach, and you play on the field too. What is your name?", choices: [], input: { label: "Your name", go: function (v) { st.name = String(v).trim().slice(0, 24) || "Coach"; st.page = "teams"; st.note = "Welcome, Coach " + st.name + "!"; return view(st); } } };
   if (!st.team && st.page !== "teams" && st.page.indexOf("own") !== 0) st.page = "teams";
   switch (st.page) {
-  case "teams": return teamPages(st, "Choose your team", "Choose your team. Strengths go from 1 to 5.", function (k) { return choose(st, k); }, null, ch(st.own ? "Change my own team" : "Make my own team", go(st, "own1")), st.team ? hub : null);
+  case "teams": return teamPages(st, "Choose your team", "Choose your team. It plays against Sona Team. If you choose Sona Team, you pick the other team. Strengths go from 1 to 5.", function (k) { return choose(st, k); }, null, ch(st.own ? "Change my own team" : "Make my own team", go(st, "own1")), st.team ? hub : null);
   case "own1": return { title: "Make my own team", text: "What city or place is your team from?", choices: [], input: { label: "City or place", go: function (v) { st.making = { city: String(v).trim().slice(0, 24) || "Hometown" }; st.page = "own2"; st.pageNo = 0; return view(st); } }, back: go(st, "teams") };
   case "own2": cs = Object.keys(NICKS); i = st.pageNo % 4; return { title: "Team name", text: "Choose a name for the team from " + st.making.city + ". The announcers will say it. Page " + (i + 1) + " of 4.", choices: cs.slice(i * 8, i * 8 + 8).map(function (k) { return ch(NICKS[k], function () { st.making.nick = k; st.page = "own3"; return view(st); }); }).concat([ch("More names", function () { st.pageNo = i + 1; return view(st); })]), back: go(st, "own1") };
   case "own3": return { title: "Team colors", text: "Choose your team colors.", choices: COLORS.map(function (c) { return ch(c[0], function () { st.making.look = c[0].toLowerCase(); st.making.c1 = c[1]; st.making.c2 = c[2]; st.page = "own4"; return view(st); }); }), back: go(st, "own2") };
   case "own4": return { title: "What is your team good at?", text: "What is your team good at?", choices: STYLES.map(function (s) { return ch(s[0], function () { var m = st.making; m.k = "own"; m.run = s[1]; m.pass = s[2]; m.def = s[3]; m.kick = s[4]; st.own = m; delete st.making; award(st, "own"); return choose(st, "own"); }); }), back: go(st, "own3") };
   case "hub":
     cs = [];
-    cs.push(g && !g.done ? ch("Go on with your game: " + scoreText(st), function () { st.page = "resume"; return view(st); }) : ch("Quick game", go(st, "quick")));
+    cs.push(g && !g.done ? ch("Go on with your game: " + scoreText(st), function () { st.page = "resume"; return view(st); }) : ch(rival(st) ? "Quick game against Sona Team" : "Quick game", function () { return quickGame(st); }));
     cs.push(ch(st.season && !st.season.over ? "Season: " + (st.season.stage === "season" ? "week " + (st.season.week + 1) + " of 8" : STAGES[st.season.stage]) : "Start a season", function () { if (!st.season || st.season.over) newSeason(st); st.page = "season"; return view(st); }));
     cs.push(ch("Training camp with Coach Pepper: " + campCount(st).passed + " of 10 lessons passed", go(st, "camp")), ch("Cheer training with Captain Joy: " + campCount(st, SQUAD).passed + " of 5 lessons passed", go(st, "squad")), ch("Practice field: one skill, as many tries as you like", go(st, "practice")), ch("Learn football: the rules and the sounds", go(st, "learn")), ch("Levels: football " + levelCount(st, "f").passed + " of 50, cheering " + levelCount(st, "c").passed + " of 50", go(st, "levels")), ch("Game settings", go(st, "opts")), ch("Change my team", go(st, "teams")), ch("My records and badges", go(st, "records")));
     return { title: "Locker room", text: "Coach " + st.name + ", " + fullName(st, st.team) + ". Wins " + st.stats.wins + ", losses " + st.stats.losses + ".", prompt: "Locker room. Choose what to do.", choices: cs };
@@ -803,7 +814,7 @@ function screen(st) {
   case "pause": return { title: "Paused", text: "The game is paused. " + (g && !(st.live && st.live.practice) ? scoreText(st) + ". " + clockText(g) + "." : ""), choices: st.live && st.live.practice ? [ch("Go on", go(st, "live")), ch(st.live.show ? "Leave the show" : st.live.train && st.train.lvk ? "Leave this level" : st.live.train ? "Leave this lesson" : "Leave practice", function () { if (!st.live.show && st.live.train && st.train.lvk) return leaveLevel(st); st.page = st.live.show ? "half" : st.live.train ? (isSquad(st.live.drill) ? "squad" : "camp") : "practice"; st.live = null; return view(st); })] :
     [ch("Go on with the game", function () { st.page = st.live ? "live" : g.conv === 0 ? "conv" : g.resume || "call"; return view(st); }), ch("Hear the game numbers", function () { return note(st, statText(st)); }), ch("Game settings", go(st, "opts")), g.kind === "level" ? ch("Leave this level", function () { return leaveLevel(st); }) : ch("Go to the locker room. Your game is saved.", hub)], back: function () { st.page = st.live ? "live" : g && g.conv === 0 ? "conv" : g && g.resume || "call"; return view(st); } };
   case "final":
-    var season = g.kind !== "quick"; return { title: "Final score", text: scoreText(st) + ".\n" + (g.score[0] > g.score[1] ? "You won!" : "You lost this one. Good try, coach.") + (season && st.season ? " " + st.season.note : "") + "\n" + statText(st), prompt: (g.score[0] > g.score[1] ? "You won! " : "You lost this one. Good try, coach. ") + (season && st.season ? st.season.note : ""), choices: [season ? ch("Go to the season page", go(st, "season")) : ch("Play again", go(st, "quick")), ch("Locker room", hub)], back: hub };
+    var season = g.kind !== "quick"; return { title: "Final score", text: scoreText(st) + ".\n" + (g.score[0] > g.score[1] ? "You won!" : "You lost this one. Good try, coach.") + (season && st.season ? " " + st.season.note : "") + "\n" + statText(st), prompt: (g.score[0] > g.score[1] ? "You won! " : "You lost this one. Good try, coach. ") + (season && st.season ? st.season.note : ""), choices: [season ? ch("Go to the season page", go(st, "season")) : ch("Play again", function () { return quickGame(st); }), ch("Locker room", hub)], back: hub };
   case "season": return seasonScreen(st);
   case "table": var s = st.season, list = standings(st); return { title: "Standings", text: list.map(function (k, n) { return (n + 1) + ". " + fullName(st, k) + (k === s.team ? " (you)" : "") + ": " + s.rec[k][0] + " wins, " + s.rec[k][1] + " losses."; }).join("\n") + "\nThe top 8 teams go to the playoffs.", prompt: "Standings. You are number " + (list.indexOf(s.team) + 1) + " of 16.", choices: [ch("Back to the season", go(st, "season"))], back: go(st, "season") };
   case "camp": case "squad": case "lessonstart": case "question": case "nexttry": case "lessondone": return campScreen(st);

@@ -21,6 +21,8 @@ Runs on Linux (GTK 3), Android, Windows and in any web browser (iPhone too): htt
 
 Choose one of 16 teams, starting with Sona Team, each with its own strengths in running, passing, defense and kicking. Or make your own: type your city, then choose from 30 names, your colors, and what your team is good at. The announcers say your team's name.
 
+Whatever team you choose, you play against Sona Team: in quick games, in the football levels, in the first game of a season, and in the Sona Bowl. If you choose Sona Team, you pick the other team.
+
 All teams and people are made up. Real league and team names belong to other companies, so they are not used.
 
 ## Playing by ear

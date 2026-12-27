@@ -68,6 +68,18 @@ for (let i = 0; i < 12; i++) {
   champs += st.stats.titles; po += games > 8; look(view(Object.assign(st, { page: "records" })));
 }
 console.log("Seasons: 12 played, playoffs " + po + ", titles " + champs);
+// Whatever team you choose, Sona Team is on the other side.
+{ let bowls = 0;
+  for (const t of TEAMS.map(t => t.k).concat("own")) for (let i = 0; i < 6; i++) {
+    const st = fresh(i * 77 + 5, "owls"); if (t === "own") st.own = Object.assign({}, TEAMS[3], { k: "own", nick: i % 2 ? "sharks" : "sonateam", city: "Tulsa" }); st.team = t; const me = t === "sonateam" || (t === "own" && i % 2 === 0);
+    look(look(view(st)).choices[0].go()); if (me) ok(st.page === "quick", "Sona Team picks the other team"); else ok(st.page === "toss" && st.game.t[1] === "sonateam", "quick game against Sona Team"); st.game = null;
+    look(startLevel5(st)); ok(me ? nickKey(st, st.game.t[1]) !== "sonateam" : st.game.t[1] === "sonateam", "the level is against Sona Team"); leaveLevel(st);
+    newSeason(st); if (!me) ok(seasonOpp(st) === "sonateam", "week 1"); const met = [];
+    while (!st.season.over) { const o = seasonOpp(st); ok(o && o !== t, "somebody to play"); met.push(o); if (st.season.stage !== "season") { const all = st.season.bracket.flat(); ok(new Set(all).size === all.length && all.includes(t), "a team is in the playoffs one time"); } if (st.season.stage === "bowl") { bowls++; if (!me) ok(o === "sonateam", "the Sona Bowl is against " + o); } st.game = { t: [t, o], score: [21, i < 3 ? 0 : 20], kind: "season" }; seasonResult(st, true); }
+    ok(met.length === 11 && new Set(met.slice(0, 8)).size === 8 && (me || met.slice(1, 10).every(o => o !== "sonateam")), "Sona Team first and last: " + met); st.game = null; look(view(Object.assign(st, { page: "season" })));
+  }
+  function startLevel5(st) { st.levels.f[3] = 1; return openLevel(st, "f", 4).choices[0].go(); }
+  console.log("Sona Team: " + bowls + " Sona Bowls"); }
 // Practice, lessons, settings, pausing.
 { const st = fresh(5); let scr = look(view(st));
   for (const l of [5, 6]) { st.page = "hub"; scr = look(look(view(st)).choices[5].go()); if (l === 6) scr = look(scr.choices[scr.choices.length - 1].go()); for (let i = 0; i < scr.choices.length; i++) { st.page = l === 5 ? "learn" : "sounds"; look(view(st).choices[i].go()); } }

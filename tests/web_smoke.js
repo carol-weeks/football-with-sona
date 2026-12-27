@@ -62,6 +62,7 @@ app.whenReady().then(async () => {
         }
         ok(st.page === "lessondone" && (n === "5" && k === "1" || st.train.stars === 3), "level " + k + " " + n + " " + st.train.stars); ok(JSON.stringify(st.game) === own, "your own game is still there");
       }
+      { const kept = st.game; st.game = null; st.team = "owls"; st.page = "hub"; showScreen(view(st)); go("Quick game against Sona Team"); ok(st.page === "toss" && st.game.t.join() === "owls,sonateam", "the Owls play against Sona Team"); st.team = "sonateam"; st.game = kept; }
       ok(JSON.parse(localStorage.getItem("footballwithsona")).users.Sam.game.levels.c[7] === 3, "levels are saved"); S.voices = S.sounds = true;
       const end = scoreText(st); for (const t of ["Records", "Sign In and Save", "Settings", "About"]) { btns().find(b => b.textContent === t).click(); }
       btns().find(b => b.textContent === "Play").click(); key("1"); ok(pageId === "game", "back in the game");

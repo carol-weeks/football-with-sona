@@ -2,7 +2,7 @@
 // Football with Sona: the teams, plays, badges and help. Every team and person is made up.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.4.0", APP_NAME = "Football with Sona";
+var VERSION = "1.5.0", APP_NAME = "Football with Sona";
 // Strengths go from 1 to 5. c1 and c2 are the jersey colors for the drawn field.
 var TEAMS = [
   { k: "sonateam", city: "", look: "bright blue and gold", c1: "#1666d8", c2: "#ffd75e", run: 3, pass: 4, def: 3, kick: 3 },
@@ -97,6 +97,7 @@ var HELP_TEXT = "Football with Sona is American football for blind and sighted p
 "Who you will hear\nBuzz Harlan calls every play. Tess Morgan sits next to Buzz and tells you what she thinks. The referee makes the calls. Big Earl, the stadium announcer, gives the score. Your players shout to you on the field. Coach Pepper teaches you in training camp. The cheerleaders cheer for your team, and Captain Joy teaches you their moves.\n\n" +
 "Training camp\nNew to the game? Start here. Choose Training camp in the locker room. Coach Pepper has 10 short lessons: running, passing, kicking, tackling, choosing plays and knowing the referee's calls. She tells you how, you try it, and she helps you. You can earn 3 stars in each lesson. You can do the lessons in any order, and as often as you like. The last one is a final test.\n\n" +
 "Cheerleaders\nThe cheerleaders chant your team's name, and they cheer at touchdowns, first downs and kicks. Press C during a game to hear a cheer. At halftime you can join their show. In the locker room, choose Cheer training to learn the moves. Left arrow: pompoms left. Right arrow: pompoms right. Up arrow: jump. Down arrow: clap. Captain Joy calls the moves. When she says, your turn, do them in the same order. You can turn the cheerleaders off in the game settings.\n\n" +
+"Your opponent\nWhatever team you choose, you play against Sona Team: in quick games, in the football levels, in the first game of a season, and in the Sona Bowl. The other games of a season are against other teams. If you choose Sona Team yourself, you pick the other team.\n\n" +
 "Calling plays\nPress a number to choose a play. You can press it while the voices are still talking. When the other team has the ball, choose a defense.\n\n" +
 "Running with the ball\nTacklers come from the left, from the right, or from the front. Get away from them. Tackler on your left: press the Right arrow. Tackler on your right: press the Left arrow. Tackler in front: press the Up arrow to jump over.\n\n" +
 "Passing\nYou have three receivers: left, middle and right. Listen to them call out. When one says \"I'm open\", throw to that side: Left arrow, Up arrow for the middle, or Right arrow. Do not throw to one who is covered. The Down arrow throws the ball away safely. If you wait too long, you are sacked.\n\n" +
