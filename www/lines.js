@@ -3,11 +3,11 @@
 // come from here too, so the screen and the voices always say the same thing.
 // art/build_voices.py records them into www/voices/<id>.flac.
 // The first letter of an id is the speaker: p play-by-play, c color commentator, r referee,
-// s score announcer, q players on the field.
+// s score announcer, q players on the field, k the training coach.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
 var CAST = {
-  p: "Buzz Harlan, play-by-play", c: "Tess Morgan, commentator", r: "Referee", s: "Big Earl, score announcer", q: "Players"
+  p: "Buzz Harlan, play-by-play", c: "Tess Morgan, commentator", r: "Referee", s: "Big Earl, score announcer", q: "Players", k: "Coach Pepper, training coach"
 };
 // Every name a team can have. The first 16 are the league; the rest are for teams you make yourself.
 var NICKS = {
@@ -109,6 +109,46 @@ var GROUPS = {
   // ---- Big Earl gives the score
   s_score: ["The score."], s_final: ["The final score."], s_tied: ["The game is tied."], s_ot: ["Overtime."], s_zero: ["No time left on the clock."],
   s_welcome: ["Ladies and gentlemen, please welcome your teams!"],
+  // ---- Coach Pepper runs the training camp. k_how_ explains a lesson, k_miss_ helps after a mistake.
+  k_how_foot: ["Hi, I'm Coach Pepper! Let's start with your feet. When you hear a tackler, get away from the sound. If he is on your left, go right. If he is on your right, go left. If he is right in front of you, press Up, and jump over him. Listen to all three."],
+  k_how_long: ["Now for a long run. The tacklers come one after another, and there are more of them each time. Don't think about the last one. Just listen for the next one."],
+  k_how_short: ["Time to throw. You have three receivers: left, middle, and right. When one of them says, I'm open, throw to that side. Up is for the middle. If he says, I'm covered, wait for somebody else."],
+  k_how_deep: ["A long pass takes patience. Most of your receivers will be covered. Wait for the one who is open. But when the defense gets close, you have to throw!"],
+  k_how_kick: ["Let's kick some field goals. A tone moves from one ear to the other. It is highest in the middle. Kick when it is in the middle. Every kick is a little farther than the last one."],
+  k_how_tackle: ["Now you are on defense, so everything turns around. Don't run away from the sound. Go toward it! If the runner goes left, you go left. Up is for the middle."],
+  k_how_defend: ["Let's stop some passes. Listen for the ball, and go to the same side. Left, right, or Up for the middle. Get there, and knock it down."],
+  k_how_call: ["Put on your headset, because now you are the coach. I tell you what is happening in the game, and you choose what to do. Take all the time you need."],
+  k_how_ref: ["Do you know what the referee is talking about? Listen to the call, and then tell me what it means."],
+  k_how_final: ["This is your final test! Seven tries, and a little bit of everything. Take a deep breath. You know how to do this."],
+  k_demo_l: ["This one is on your left. Go right."], k_demo_r: ["This one is on your right. Go left."], k_demo_m: ["And this one is in front of you. Go up, and over."],
+  k_yes: ["Yes! Just like that!", "That's it! Good work!", "Beautiful! Do it again!", "Now you've got it!", "Perfect!"],
+  k_miss_run: ["He got you. Remember, go away from the sound.", "Oof! Get up, and shake it off. Go away from the sound."],
+  k_miss_pass: ["Not that time. Wait until you hear, I'm open, and then throw right away."],
+  k_miss_kick: ["That one missed. Listen for the highest tone, and kick right then."],
+  k_miss_tackle: ["He got past you. On defense, go toward the sound."],
+  k_miss_defend: ["He caught that one. Go to the same side as the ball."],
+  k_miss_quiz: ["Not quite. Here is the answer.", "Good try. Let me help you."],
+  k_star_0: ["That was hard work, and you didn't quit. Try it again. I know you can do it."],
+  k_star_1: ["You passed! That's one star. Come back any time to earn more."],
+  k_star_2: ["Two stars! That was very good."],
+  k_star_3: ["Three stars! You got every single one! I am so proud of you!"],
+  k_graduate: ["You passed every lesson in training camp! You are ready for the big game!"],
+  k_whatcall: ["What does that call mean?"],
+  // The questions about calling plays, and their answers. The choices are in www/world.js.
+  k_ask_sneak: ["It is third down, and you need just one yard. What do you call?"], k_ans_sneak: ["Call the quarterback sneak. It almost always gets you one yard."],
+  k_ask_punt: ["It is the first quarter. It is fourth down, you need twelve yards, and you are close to your own end zone. What do you do?"], k_ans_punt: ["You should punt. Kick the ball far away, and then the other team has a long way to go."],
+  k_ask_fg: ["It is fourth down, and you need eight yards. You are very close to the goal posts, and the game is tied. What do you do?"], k_ans_fg: ["Kick the field goal. That is three points, and you take the lead."],
+  k_ask_fake: ["The defense is sure that you are going to run. How do you fool them?"], k_ans_fake: ["Fake the run, and then pass. They run the wrong way, and your receiver is open."],
+  k_ask_deep: ["You are behind by six points. There are ten seconds left, and the end zone is forty yards away. What do you call?"], k_ans_deep: ["Throw the deep pass. Only a touchdown can help you now."],
+  k_ask_clock: ["You are ahead by three points, with two minutes left. You have the ball. How do you use up the time?"], k_ans_clock: ["Run up the middle. The clock keeps moving after a run, but it stops after a missed pass."],
+  k_ask_long: ["You are on defense. It is third down, and they need fifteen yards. What do you choose?"], k_ans_long: ["Guard the deep pass. They need a lot of yards, so they will probably throw it far."],
+  k_ask_wall: ["You are on defense. It is third down, and they need only one yard. What do you choose?"], k_ans_wall: ["Stop the run. For one yard, most teams run right up the middle."],
+  k_ask_two: ["You just scored a touchdown, but you are still behind by two points. There are five seconds left. What do you do?"], k_ans_two: ["Go for two points. One point is not enough, but two points tie the game."],
+  k_ask_stop: ["You are behind, the clock is running, and there is almost no time left. How do you stop the clock?"], k_ans_stop: ["Call a time out. You get three of them in each half, so save some for the end."],
+  // What the referee's calls mean.
+  k_ref_falsestart: ["Somebody on offense moved too soon, before the play began."], k_ref_offside: ["A defender crossed the line too soon, before the play began."], k_ref_holding: ["A player on offense grabbed a defender, and held on to him."],
+  k_ref_interference: ["A defender got in the way of a receiver, before the ball got there."], k_ref_facemask: ["A defender grabbed the bars on the front of a player's helmet."], k_ref_safety: ["The team with the ball was tackled in its own end zone."],
+  k_ref_first: ["The offense moved ten yards, so it gets four new tries."], k_ref_decline: ["The other team said, no thank you, because they liked how the play ended."],
   // ---- Players. _l is the left ear, _m the middle, _r the right ear.
   q_hut: ["Down! Set! Hut!", "Blue forty-two! Blue forty-two! Set! Hut, hut!", "Ready! Set! Hike!"],
   q_opphut: ["Set! Green eighty! Green eighty! Hut!", "Easy! Easy! Set! Go!"],

@@ -472,8 +472,19 @@ function selfTest(w) {
   }
   check(w.st.page === "final", "the game finished"); check(JSON.parse(readText(PROFILES)).users.Sam.game.stats.games === 1, "the game is saved to disk");
   const end = NS.scoreText(w.st);
+  // Training camp: a field lesson, a lesson with questions, and the final test, all by keyboard.
+  for (const l of ["1", "8", "0"]) {
+    w.st.page = "hub"; w.play(w.st); check(w.keyFn("3") && w.st.page === "camp", "training camp is number 3"); check(w.keyFn(l) && w.st.page === "lessonstart" && w.shown.text.includes("Coach Pepper"), "lesson " + l); w.keyFn("1"); guard = 0;
+    while (w.st.page !== "lessondone" && guard++ < 20000) {
+      if (w.st.page === "live") { const k = NS.robotKey(w.st, 1); if (k) w.keyFn({ left: "Left", right: "Right", up: "Up", down: "Down", kick: "space" }[k]); else w.liveOut(NS.liveTick(w.st, 0.1)); }
+      else if (w.st.page === "question") { const x = w.st.train.list[w.st.train.n]; w.keyFn(String(1 + w.st.train.order.indexOf(x[0] === "ref" ? x[1] : 0))); }
+      else w.keyFn("1");
+    }
+    check(w.st.page === "lessondone" && w.st.train.right >= w.st.train.list.length - 1, "lesson " + l + " done");
+  }
+  check(JSON.parse(readText(PROFILES)).users.Sam.game.camp.foot === 3, "the stars are saved to disk");
   w.journalPage(); w.accountPage(); w.settingsPage(); w.helpPage(() => {}); w.signInPage(); w.newProfilePage();
-  print("SELFTEST OK a whole game by keyboard: " + end + ", " + plays + " plays called, pause and go on, saved");
+  print("SELFTEST OK a whole game by keyboard: " + end + ", " + plays + " plays called, pause and go on, 3 training lessons, saved");
   w.quit();
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });

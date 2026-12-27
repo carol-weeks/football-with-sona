@@ -55,7 +55,21 @@ app.whenReady().then(async () => {
       const end = scoreText(st); for (const t of ["Records", "Sign In", "Settings", "About"]) { btns().find(b => b.textContent === t).click(); }
       btns().find(b => b.textContent === "Play").click(); key("1"); ok(pageId === "game", "back in the game");
       ok(document.documentElement.scrollWidth <= innerWidth + 1, "nothing is wider than the phone");
-      return "OK web: a whole game by keys and big buttons, " + end + ", " + said.length + " things read aloud";`);
+      // Training camp: three lessons, by keys and by the big buttons.
+      const wide = () => ok(document.documentElement.scrollWidth <= innerWidth + 1, "training fits on the phone");
+      st.page = "hub"; showScreen(view(st)); go("Training camp"); ok(st.page === "camp" && btns().some(b => b.textContent.startsWith("0. The final test")), "ten lessons"); wide();
+      ok((await loadSound("voices/k_how_foot_1")).duration > 5, "Coach Pepper's voice loads"); S.voices = S.sounds = false; let c = 0;
+      for (const l of ["1", "8", "0"]) {
+        st.page = "camp"; showScreen(view(st)); key(l); ok(st.page === "lessonstart" && shown.text.includes("Coach Pepper"), "lesson " + l); key("1");
+        while (st.page !== "lessondone" && c++ < 20000) {
+          if (st.page === "live") { const k = robotKey(st, 1); if (!k) { liveOut(liveTick(st, 0.1)); continue; } if (c % 2) key({ left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown", kick: " " }[k]); else document.querySelector(".pad." + (k === "kick" ? "whole" : k)).click(); }
+          else if (st.page === "question") { wide(); const x = st.train.list[st.train.n]; btns().filter(b => /^[1-9]\\. /.test(b.textContent))[st.train.order.indexOf(x[0] === "ref" ? x[1] : 0)].click(); }
+          else key("1");
+        }
+        ok(st.page === "lessondone" && st.train.right >= st.train.list.length - 1, "lesson " + l + " done, " + st.train.right);
+      }
+      ok(campCount(st).passed === 3 && JSON.parse(localStorage.getItem("footballwithsona")).users.Sam.game.camp.foot === 3, "the stars are saved"); S.voices = S.sounds = true;
+      return "OK web: a whole game by keys and big buttons, " + end + ", " + said.length + " things read aloud, 3 training lessons";`);
   } catch (e) { out = "FAILED " + e.message; }
   await shot("end"); console.log(out);
   if (errors.length) console.log("CONSOLE: " + errors.slice(0, 5).join(" | "));

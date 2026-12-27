@@ -2,7 +2,7 @@
 // Football with Sona: the teams, plays, badges and help. Every team and person is made up.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.0.0", APP_NAME = "Football with Sona";
+var VERSION = "1.1.0", APP_NAME = "Football with Sona";
 // Strengths go from 1 to 5. c1 and c2 are the jersey colors for the drawn field.
 var TEAMS = [
   { k: "sonateam", city: "", look: "bright blue and gold", c1: "#1666d8", c2: "#ffd75e", run: 3, pass: 4, def: 3, kick: 3 },
@@ -48,7 +48,8 @@ var BADGES = {
   firstgame: "First Whistle: finish a game", firstwin: "Winner: win a game", td: "Touchdown Club: score a touchdown", longrun: "Off to the Races: run for 40 yards or more on one play", longpass: "Long Bomb: complete a pass of 40 yards or more",
   longkick: "Golden Foot: kick a field goal of 50 yards or more", pick: "Ball Hawk: intercept a pass", sack: "Sack Time: sack the quarterback", shutout: "Brick Wall: win without letting the other team score",
   fifty: "Scoreboard Breaker: score 50 points in one game", comeback: "Never Give Up: win after being behind at halftime", overtime: "Extra Innings: win in overtime", two: "Bold Coach: make a two-point try",
-  playoffs: "Playoff Bound: reach the playoffs", champ: "Sona Bowl Champion: win the Sona Bowl", perfect: "Perfect Season: win all 8 season games", own: "Founder: make your own team", ten: "Veteran Coach: win 10 games", practice: "Hard Worker: get 5 right in a row on the practice field"
+  playoffs: "Playoff Bound: reach the playoffs", champ: "Sona Bowl Champion: win the Sona Bowl", perfect: "Perfect Season: win all 8 season games", own: "Founder: make your own team", ten: "Veteran Coach: win 10 games", practice: "Hard Worker: get 5 right in a row on the practice field",
+  camp: "Camp Graduate: pass every lesson in training camp", campstar: "Star Pupil: earn 3 stars in every lesson in training camp"
 };
 var LEARN = [
   ["The big idea", "Two teams play on a field that is 100 yards long. There is an end zone at each end. You score by getting the ball into the other team's end zone, or by kicking it through the goal posts. The team with the most points at the end wins."],
@@ -59,10 +60,26 @@ var LEARN = [
   ["The clock", "A game has four quarters, with halftime in the middle. The clock keeps running after most plays. It stops after a missed pass, and when a team calls a time out. You get 3 time outs in each half. If the score is tied at the end, you play overtime."],
   ["Penalties", "When a player breaks a rule, the referee throws a flag and tells everyone what happened. The ball moves 5, 10 or 15 yards."]
 ];
+// Training camp. Each lesson has a few tries. kick and k: how far, and how many tacklers, in each try.
+var CAMP = [
+  { id: "foot", name: "Footwork", tip: "Get away from one tackler." }, { id: "long", name: "The long run", tip: "Get away from many tacklers in a row." },
+  { id: "short", name: "Short passes", tip: "Find the open receiver." }, { id: "deep", name: "Long passes", tip: "Wait for the right moment." },
+  { id: "kick", name: "Field goals", tip: "Five kicks, from 25 to 45 yards." }, { id: "tackle", name: "Tackling", tip: "Stop the runner." },
+  { id: "defend", name: "Stopping passes", tip: "Knock the ball down." }, { id: "call", name: "Choosing the right play", tip: "Think like a coach." },
+  { id: "ref", name: "Knowing the referee", tip: "What do the calls mean?" }, { id: "final", name: "The final test", tip: "A little of everything." }
+];
+// The answers for choosing plays. The first one is right; the game mixes them. The questions are k_ask_ in www/lines.js.
+var CALLS = {
+  sneak: ["Quarterback sneak", "Deep pass", "Punt"], punt: ["Punt", "Run up the middle", "Field goal"], fg: ["Field goal", "Punt", "Quarterback sneak"], fake: ["Fake run, then pass", "Run up the middle", "Quarterback sneak"],
+  deep: ["Deep pass", "Field goal", "Run up the middle"], clock: ["Run up the middle", "Deep pass", "Call a time out"], long: ["Guard the deep pass", "Stop the run", "Guard the short pass"], wall: ["Stop the run", "Guard the deep pass", "Guard the short pass"],
+  two: ["Go for two points", "Kick the extra point"], stop: ["Call a time out", "Run up the middle", "Quarterback sneak"]
+};
+var REFS = ["falsestart", "offside", "holding", "interference", "facemask", "safety", "first", "decline"];
 var SOUND_LESSONS = [["rush_l", "A tackler on your left. Press the Right arrow to get away."], ["rush_r", "A tackler on your right. Press the Left arrow to get away."], ["rush_m", "A tackler right in front of you. Press the Up arrow to jump over."],
   ["dodge", "You got away from the tackler."], ["tackle", "A tackle."], ["throw", "The ball is thrown."], ["catch", "A catch."], ["pressure", "The defense is closing in. Throw the ball now!"], ["whistle", "The referee's whistle. The play is over."]];
 var HELP_TEXT = "Football with Sona is American football for blind and sighted players. You choose your team, call the plays, and then play them by ear.\n\n" +
-"Who you will hear\nBuzz Harlan calls every play. Tess Morgan sits next to Buzz and tells you what she thinks. The referee makes the calls. Big Earl, the stadium announcer, gives the score. Your players shout to you on the field.\n\n" +
+"Who you will hear\nBuzz Harlan calls every play. Tess Morgan sits next to Buzz and tells you what she thinks. The referee makes the calls. Big Earl, the stadium announcer, gives the score. Your players shout to you on the field. Coach Pepper teaches you in training camp.\n\n" +
+"Training camp\nNew to the game? Start here. Choose Training camp in the locker room. Coach Pepper has 10 short lessons: running, passing, kicking, tackling, choosing plays and knowing the referee's calls. She tells you how, you try it, and she helps you. You can earn 3 stars in each lesson. You can do the lessons in any order, and as often as you like. The last one is a final test.\n\n" +
 "Calling plays\nPress a number to choose a play. You can press it while the voices are still talking. When the other team has the ball, choose a defense.\n\n" +
 "Running with the ball\nTacklers come from the left, from the right, or from the front. Get away from them. Tackler on your left: press the Right arrow. Tackler on your right: press the Left arrow. Tackler in front: press the Up arrow to jump over.\n\n" +
 "Passing\nYou have three receivers: left, middle and right. Listen to them call out. When one says \"I'm open\", throw to that side: Left arrow, Up arrow for the middle, or Right arrow. Do not throw to one who is covered. The Down arrow throws the ball away safely. If you wait too long, you are sacked.\n\n" +

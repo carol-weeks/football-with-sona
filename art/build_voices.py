@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Football with Sona: records every line of www/lines.js into www/voices, as 24-bit, 48,000 Hz, stereo FLAC.
-#   node -e 'eval(require("fs").readFileSync("www/lines.js","utf8")+";console.log(JSON.stringify(LINES))"' > lines.json
+#   node -e 'eval(require("fs").readFileSync("www/lines.js","utf8")+";console.log(JSON.stringify(LINES))")' > lines.json
 #   python3 art/build_voices.py lines.json www/voices [part parts]
 # To record some lines again: REDO="p_int_1 c_big_2" (REDO_SPEED=0.95 to change the speed).
 # KOKORO is a folder with config.json, kokoro-v1_0.pth and voices/ from huggingface.co/hexgrad/Kokoro-82M (Apache 2.0).
@@ -23,6 +23,7 @@ def cast(i):
     if i.startswith("c_"): return ("af_heart", 1.06, 1.0, .12, "booth")
     if i.startswith("r_"): return ("am_onyx", .94, 1.0, 0, "mic")
     if i.startswith("s_"): return ("am_fenrir", .9, .96, 0, "stadium")
+    if i.startswith("k_"): return ("af_bella", 1.02, .97, 0, "field")
     side = {"l": -.85, "m": 0, "r": .85}.get(i.split("_")[-2], 0)
     if i.startswith("q_hut"): return ("am_puck", 1.05, 1.0, 0, "field")
     if i.startswith("q_opphut"): return ("am_echo", 1.05, .95, 0, "field")

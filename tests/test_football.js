@@ -69,10 +69,29 @@ for (let i = 0; i < 12; i++) {
 console.log("Seasons: 12 played, playoffs " + po + ", titles " + champs);
 // Practice, lessons, settings, pausing.
 { const st = fresh(5); let scr = look(view(st));
-  for (const l of [3, 4]) { st.page = "hub"; scr = look(look(view(st)).choices[l].go()); for (let i = 0; i < scr.choices.length; i++) { st.page = l === 3 ? "learn" : "sounds"; look(view(st).choices[i].go()); } }
+  for (const l of [4, 5]) { st.page = "hub"; scr = look(look(view(st)).choices[l].go()); for (let i = 0; i < scr.choices.length; i++) { st.page = l === 4 ? "learn" : "sounds"; look(view(st).choices[i].go()); } }
   for (let d = 0; d < 5; d++) for (let i = 0; i < 25; i++) { st.page = "practice"; look(view(st).choices[d].go()); scr = runLive(st, 0.9); ok(st.page === "drilldone", "drill " + d); }
   st.page = "opts"; for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) look(view(st).choices[i].go());
   look(newGame(st, "owls" === st.team ? "moose" : "owls")); look(view(st).back()); ok(st.page === "pause", "pause"); look(view(st).choices[0].go()); ok(st.page === "toss", "back to the toss"); look(view(st).choices[0].go()); look(view(st).back()); look(view(st).choices[3].go()); ok(st.page === "hub", "hub"); look(view(st).choices[0].go()); ok(["call"].includes(st.page), "the game goes on"); }
+// Training camp: every lesson, by good and bad pupils, at every pace.
+{ let stars = 0, n = 0;
+  for (const [skill, pc] of [[1, "relaxed"], [1, "normal"], [1, "fast"], [0.8, "normal"], [0.5, "normal"], [0, "fast"]]) for (let i = 0; i < 6; i++) {
+    const st = fresh(900 + i * 31, "sonateam"); st.opts.pace = pc; st.opts.level = 1 + i % 3; let scr = look(look(view(st)).choices[2].go()); ok(st.page === "camp" && scr.choices.length === 10, "the camp page");
+    for (let l = 0; l < 10; l++) {
+      st.page = "camp"; scr = look(view(st).choices[l].go()); ok(st.page === "lessonstart" && scr.talk.length, "Coach Pepper explains"); look(scr.choices[1].go()); scr = look(scr.choices[0].go()); let guard = 0;
+      while (st.page !== "lessondone") {
+        ok(guard++ < 40, "a lesson that never ends");
+        if (st.page === "live") { if (guard === 3) { look(view(st).back()); ok(st.page === "pause", "pause a lesson"); look(view(st).choices[0].go()); } scr = runLive(st, skill); }
+        else if (st.page === "question") { const x = st.train.list[st.train.n], right = st.train.order.indexOf(x[0] === "ref" ? x[1] : 0); ok(right >= 0 && new Set(scr.choices.map(c => c.label)).size === scr.choices.length, "the right answer is there once"); const ask = LINES[(x[0] === "ref" ? "r_" : "k_ask_") + x[1] + "_1"]; ok(scr.text.split(ask).length === 2 && look(view(st)).text.split(ask).length === 2, "the question is shown one time"); look(scr.choices[scr.choices.length - 1].go()); scr = look(scr.choices[rnd(st) < skill ? right : (right + 1) % st.train.order.length].go()); }
+        else { ok(st.page === "nexttry", "page " + st.page); ok(JSON.stringify(fixState(JSON.parse(JSON.stringify(st)))) === JSON.stringify(st), "saving a lesson"); if (guard % 7 === 0) look(scr.choices[1].go()); scr = look(scr.choices[0].go()); }
+      }
+      const T = st.train; ok(T.n === T.list.length && T.stars === Math.max(0, 3 - (T.n - T.right)), "stars"); if (skill === 1 && T.id !== "kick" && T.id !== "final") ok(T.stars === 3, "a perfect pupil gets 3 stars in " + T.id + " " + pc + ": " + T.right); if (!skill && T.id !== "kick") ok(!T.stars, "wrong answers get no stars in " + T.id + ": " + T.right);
+      stars += T.stars; n++;
+    }
+    const c = campCount(st); ok((c.passed === 10) === st.badges.includes("camp") && (c.stars === 30) === st.badges.includes("campstar"), "camp badges"); look(view(Object.assign(st, { page: "records" })));
+  }
+  const old = JSON.parse(JSON.stringify(fresh(3, "owls"))); delete old.camp; delete old.train; ok(look(view(fixState(old))), "an older saved game still opens");
+  console.log("Training: " + n + " lessons, " + (stars / n).toFixed(1) + " stars each"); }
 { // Rare things: a kick that is too long, a big lead, overtime by hand, the declined penalty.
   const st = fresh(77, "owls"); st.opts.style = "coach"; const go2 = (f, n) => { for (let i = 0; i < n; i++) { look(newGame(st, "moose")); look(toss(st, "heads")); f(st.game, i); } };
   go2(g => { g.poss = 0; g.ball = 40; g.first = 50; g.score = [24, 0]; look(startKick(st, 77, false)); }, 3); go2(g => { g.poss = 0; g.ball = 85; g.first = 95; g.score = [24, 0]; look(startKick(st, 30, false)); }, 30);

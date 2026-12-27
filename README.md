@@ -12,6 +12,7 @@ Runs on Linux (GTK 3), Android, Windows and in any web browser (iPhone too): htt
 - Tess Morgan sits next to Buzz and tells you what she thinks.
 - The referee does the coin toss, the penalties, the first downs and the scores.
 - Big Earl, the stadium announcer, gives the score and the time.
+- Coach Pepper teaches you in training camp.
 - Your quarterback calls for the ball, and your players shout to you.
 - The crowd, the cheers and the referee's whistle were recorded at real American football games.
 
@@ -33,11 +34,12 @@ On a touch screen, use the big buttons, or swipe on the picture of the field.
 ## Ways to play
 
 - Quick game, or a season of 8 games, with playoffs and the Sona Bowl.
+- Training camp with Coach Pepper: 10 short lessons, from your first tackler to a final test. Running, passing, kicking, tackling, choosing the right play, and what the referee's calls mean. She tells you how, helps you after a mistake, and gives up to 3 stars for each lesson.
 - Practice field: running, passing, kicking, tackling and stopping passes.
 - Learn the rules of football, and learn the sounds.
 - Pace: Relaxed (always waits for you), Normal or Fast. Level: Rookie, Pro or Legend.
 - Style: play it yourself, or Coach only, where you call the plays and your players do the rest.
-- 19 badges, and records of your best games.
+- 21 badges, and records of your best games.
 
 The real rules are in the game: downs, punts, field goals, extra points and two-point tries, safeties, fumbles, interceptions, penalties, time outs, the two-minute warning and overtime.
 
