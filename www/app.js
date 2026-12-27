@@ -215,7 +215,7 @@ function showScreen(scr, greet) {
   if (scr.choices.length) {
     bs = scr.choices.map((c, i) => btn((i < 9 ? (i + 1) + ". " : "0. ") + c.label, () => act(() => c.go())));
     kids.push(...bs, btn("Hear it again", () => repeat(), "Key R"));
-    if (scr.field) kids.push(btn("Score", () => ask("s"), "Key S"), btn("Down and ball", () => ask("d"), "Key D"), btn("Time", () => ask("t"), "Key T"));
+    if (scr.field) kids.push(btn("Score", () => ask("s"), "Key S"), btn("Down and ball", () => ask("d"), "Key D"), btn("Time", () => ask("t"), "Key T"), btn("Cheer", () => ask("c"), "Key C"));
   }
   if (scr.back) kids.push(scr.field ? btn("Pause", () => act(scr.back), "Key P or Escape") : btn("Back", () => act(scr.back), "Escape"));
   const voiced = scr.talk.some(x => x.v) && S.voices && !!audio(), words = voiced || scr.live ? scr.prompt : scr.text;
@@ -230,7 +230,7 @@ function showScreen(scr, greet) {
     const n = k === "0" ? 10 : parseInt(k, 10);
     if (n >= 1 && n <= Math.min(10, scr.choices.length)) { playSound("click", 0.5); act(() => scr.choices[n - 1].go()); return true; }
     if (low === "r") { repeat(); return true; }
-    if (scr.field && (low === "s" || low === "d" || low === "t")) return ask(low);
+    if (scr.field && (low === "s" || low === "d" || low === "t" || low === "c")) return ask(low);
     return false;
   };
   hush(); $("status").textContent = "";
@@ -277,8 +277,9 @@ function pad(scr) {
   // A finger acts as soon as it touches; a keyboard or a screen reader sends a click.
   const big = (label, k, name, cls) => { const b = el("button", { type: "button", cls: "pad " + cls, "aria-label": name, text: label }); let touched = 0;
     b.addEventListener("pointerdown", () => { touched = Date.now(); audio(); liveDo(k); }); b.addEventListener("click", () => { if (Date.now() - touched > 900) { audio(); liveDo(k); } }); return b; };
-  const kids = scr.kick ? [big("KICK", "kick", "Kick", "whole")] : [big("UP: middle", "up", "Up, the middle", "up"), big("LEFT", "left", "Left", "left"), big("RIGHT", "right", "Right", "right")];
+  const kids = scr.kick ? [big("KICK", "kick", "Kick", "whole")] : [st.live && st.live.kind === "cheer" ? big("UP: jump", "up", "Up, jump", "up") : big("UP: middle", "up", "Up, the middle", "up"), big("LEFT", "left", "Left", "left"), big("RIGHT", "right", "Right", "right")];
   if (st.live && st.live.kind === "pass") kids.push(big("DOWN: throw it away", "down", "Down, throw the ball away", "down"));
+  if (st.live && st.live.kind === "cheer") kids.push(big("DOWN: clap", "down", "Down, clap", "down"));
   padBox = el("div", { cls: "padbox", role: "application", tabindex: "0", "aria-label": scr.kick ? "Kick" : "Play" }, kids); return padBox;
 }
 // ---- a play in real time. liveTick runs twenty times a second, but only when nobody is talking.
@@ -288,7 +289,7 @@ function stopLive() { if (liveTimer) { clearInterval(liveTimer); liveTimer = nul
 function startLive(wait) {
   stopLive(); let last = performance.now(), hold = wait || 0;
   if (window.noLiveTimer) return;
-  if (audio()) (st.live.kind === "pass" ? ["l", "m", "r"].flatMap(x => ["voices/q_open_" + x + "_1", "voices/q_open_" + x + "_2", "voices/q_cov_" + x + "_1", "voices/q_cov_" + x + "_2"]) : st.live.kind === "kick" ? [0, 1, 2, 3, 4, 5, 6, 7, 8].map(x => "sfx/aim" + x) : ["l", "m", "r"].flatMap(x => ["sfx/rush_" + x, "sfx/ball_" + x, "voices/q_spot_" + x + "_1", "voices/q_run_" + x + "_1", "voices/q_ball_" + x + "_1"])).concat(["sfx/step", "sfx/dodge", "sfx/tackle", "sfx/throw", "sfx/catch"]).forEach(loadSound);
+  if (audio()) (st.live.kind === "cheer" ? ["sfx/clap", "sfx/pom_l", "sfx/pom_m", "sfx/pom_r", "voices/j_turn_1", "voices/j_move_l_1", "voices/j_move_r_1", "voices/j_move_m_1", "voices/j_move_d_1"] : st.live.kind === "pass" ? ["l", "m", "r"].flatMap(x => ["voices/q_open_" + x + "_1", "voices/q_open_" + x + "_2", "voices/q_cov_" + x + "_1", "voices/q_cov_" + x + "_2"]) : st.live.kind === "kick" ? [0, 1, 2, 3, 4, 5, 6, 7, 8].map(x => "sfx/aim" + x) : ["l", "m", "r"].flatMap(x => ["sfx/rush_" + x, "sfx/ball_" + x, "voices/q_spot_" + x + "_1", "voices/q_run_" + x + "_1", "voices/q_ball_" + x + "_1"])).concat(["sfx/step", "sfx/dodge", "sfx/tackle", "sfx/throw", "sfx/catch"]).forEach(loadSound);
   liveTimer = setInterval(() => { const now = performance.now(), dt = Math.min(0.2, (now - last) / 1000); last = now; if (hold > 0) { hold -= dt; return; } liveOut(liveTick(st, dt)); }, 50);
 }
 function liveDo(k) { if (talk && resting) { if (k === "kick" || k === "up") skipTalk(); return; } if (shown && shown.live && st.page === "live") liveOut(liveKey(st, k)); }

@@ -13,6 +13,7 @@ Runs on Linux (GTK 3), Android, Windows and in any web browser (iPhone too): htt
 - The referee does the coin toss, the penalties, the first downs and the scores.
 - Big Earl, the stadium announcer, gives the score and the time.
 - Coach Pepper teaches you in training camp.
+- The cheerleaders chant your team's name and cheer you on, and Captain Joy teaches you their moves.
 - Your quarterback calls for the ball, and your players shout to you.
 - The crowd, the cheers and the referee's whistle were recorded at real American football games.
 
@@ -35,17 +36,18 @@ On a touch screen, use the big buttons, or swipe on the picture of the field.
 
 - Quick game, or a season of 8 games, with playoffs and the Sona Bowl.
 - Training camp with Coach Pepper: 10 short lessons, from your first tackler to a final test. Running, passing, kicking, tackling, choosing the right play, and what the referee's calls mean. She tells you how, helps you after a mistake, and gives up to 3 stars for each lesson.
+- Cheer training with Captain Joy: 5 lessons. Learn four moves, repeat longer and longer routines, and pick the right cheer. At halftime of a real game you can join the show.
 - Practice field: running, passing, kicking, tackling and stopping passes.
 - Learn the rules of football, and learn the sounds.
 - Pace: Relaxed (always waits for you), Normal or Fast. Level: Rookie, Pro or Legend.
 - Style: play it yourself, or Coach only, where you call the plays and your players do the rest.
-- 21 badges, and records of your best games.
+- 23 badges, and records of your best games.
 
 The real rules are in the game: downs, punts, field goals, extra points and two-point tries, safeties, fumbles, interceptions, penalties, time outs, the two-minute warning and overtime.
 
 ## Keys
 
-Number keys choose plays (0 is a time out). S is the score, D is the down and where the ball is, T is the time. R says it again. Enter or Space skips the voices. P or Escape pauses. F1 is help, F2 the reading voice, F3 the sounds, F4 the recorded voices, F5 repeat. Control and 1 to 5 open the tabs on Linux.
+Number keys choose plays (0 is a time out). S is the score, D is the down and where the ball is, T is the time, C is a cheer. R says it again. Enter or Space skips the voices. P or Escape pauses. F1 is help, F2 the reading voice, F3 the sounds, F4 the recorded voices, F5 repeat. Control and 1 to 5 open the tabs on Linux.
 
 ## Saving
 
@@ -59,7 +61,7 @@ Windows: FootballWithSona-Setup.exe on the release page. Android: FootballWithSo
 
 ## Voices and sounds
 
-The voices were made with Kokoro-82M (Apache 2.0), a computer voice, by `art/build_voices.py`. They are not recordings of real announcers. Where the sounds come from is in `www/sfx/SOURCES.md`; the crowd, cheers and whistle are from real football games, shared under Creative Commons licenses. All voices and sounds are 24-bit, 48,000 Hz, stereo.
+The voices were made with Kokoro-82M (Apache 2.0), a computer voice, by `art/build_voices.py` and, for the cheerleaders, `art/build_cheers.py`. They are not recordings of real announcers. Where the sounds come from is in `www/sfx/SOURCES.md`; the crowd, cheers and whistle are from real football games, shared under Creative Commons licenses. All voices and sounds are 24-bit, 48,000 Hz, stereo.
 
 ## For developers
 

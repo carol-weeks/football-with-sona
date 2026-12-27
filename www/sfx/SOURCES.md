@@ -20,4 +20,5 @@ Because of these licenses, `crowd`, `cheer`, `groan` and `whistle` may be shared
 - BigSoundBank by Joseph Sardin (CC0), through the Open World game: punches 0105 and 2461 for `hit`, `tackle`, `kick`, `catch` and the heavy feet.
 - Kenney Impact Sounds (CC0), through the Open World game: steps in the grass, for `step`, `rush` and `tackle`.
 - Micro Pack - Organic Wooshes and free-sfx-library (CC0), through the Open World game: `throw`, `dodge`, `ball`.
-- Made by the script: `aim`, `coin`, `click`, `wrong`, `badge`, `hello`, `pressure`, and `band`, a short marching tune written for this game.
+- The same wooshes, with pompoms made by the script: `pom`.
+- Made by the script: `clap`, `aim`, `coin`, `click`, `wrong`, `badge`, `hello`, `pressure`, and `band`, a short marching tune written for this game.

@@ -286,7 +286,7 @@ class Win {
     if (scr.choices.length) {
       bs = scr.choices.map((c, i) => this.plain((i < 9 ? (i + 1) + ". " : "0. ") + c.label, () => this.act(() => c.go())));
       kids.push(...bs, this.button("_Hear it again", () => this.repeat(), "Key R"));
-      if (scr.field) kids.push(this.button("S_core", () => this.ask("s"), "Key S"), this.button("Down and _ball", () => this.ask("d"), "Key D"), this.button("_Time", () => this.ask("t"), "Key T"));
+      if (scr.field) kids.push(this.button("S_core", () => this.ask("s"), "Key S"), this.button("Down and _ball", () => this.ask("d"), "Key D"), this.button("_Time", () => this.ask("t"), "Key T"), this.button("Ch_eer", () => this.ask("c"), "Key C"));
     }
     if (scr.back && scr.field) kids.push(this.button("Pa_use", () => this.act(scr.back), "Key P or Escape")); else if (scr.back) kids.push(this.button("_Back", () => this.act(scr.back), "Escape"));
     this.page("game", scr.title, kids, null, scr.back ? () => this.act(scr.back) : () => this.storyPage(), scr.live ? null : "story");
@@ -300,7 +300,7 @@ class Win {
       const n = k === "0" ? 10 : parseInt(k, 10);
       if (n >= 1 && n <= Math.min(10, scr.choices.length)) { this.audio.play("click", 0.5); this.act(() => scr.choices[n - 1].go()); return true; }
       if (low === "r") { this.repeat(); return true; }
-      if (scr.field && (low === "s" || low === "d" || low === "t")) return this.ask(low);
+      if (scr.field && (low === "s" || low === "d" || low === "t" || low === "c")) return this.ask(low);
       return false;
     };
     const first = focus || (scr.live ? this.padFirst : bs[0]);
@@ -349,8 +349,9 @@ class Win {
     const big = (label, k, name) => { const b = new Gtk.Button({ label: label }); b.connect("clicked", () => this.liveDo(k)); this.name(b, name); b.get_style_context().add_class("pad"); b.set_hexpand(true); return b; };
     const grid = new Gtk.Grid({ column_spacing: 8, row_spacing: 8, column_homogeneous: true });
     if (scr.kick) { this.padFirst = big("KICK", "kick", "Kick"); grid.attach(this.padFirst, 0, 0, 1, 1); return grid; }
-    this.padFirst = big("UP: middle", "up", "Up, the middle"); grid.attach(this.padFirst, 1, 0, 1, 1); grid.attach(big("LEFT", "left", "Left"), 0, 1, 1, 1); grid.attach(big("RIGHT", "right", "Right"), 2, 1, 1, 1);
+    const cheer = this.st.live && this.st.live.kind === "cheer"; this.padFirst = cheer ? big("UP: jump", "up", "Up, jump") : big("UP: middle", "up", "Up, the middle"); grid.attach(this.padFirst, 1, 0, 1, 1); grid.attach(big("LEFT", "left", "Left"), 0, 1, 1, 1); grid.attach(big("RIGHT", "right", "Right"), 2, 1, 1, 1);
     if (this.st.live && this.st.live.kind === "pass") grid.attach(big("DOWN: throw it away", "down", "Down, throw the ball away"), 1, 1, 1, 1);
+    if (cheer) grid.attach(big("DOWN: clap", "down", "Down, clap"), 1, 1, 1, 1);
     return grid;
   }
   // ---- a play in real time. liveTick runs twenty times a second, but only when nobody is talking.
@@ -468,23 +469,23 @@ function selfTest(w) {
       const k = NS.robotKey(w.st, 0.9); if (k) w.keyFn({ left: "Left", right: "Right", up: "Up", down: "Down", kick: "space" }[k]); else w.liveOut(NS.liveTick(w.st, 0.1));
       continue;
     }
-    if (w.st.page === "call") { plays++; check(w.keyFn("s") && w.keyFn("d") && w.keyFn("t"), "score, down and time keys"); const g = w.st.game; w.keyFn(g.poss ? "1" : g.down === 4 ? (g.ball > 65 ? "8" : "9") : String(1 + plays % 5)); } else w.keyFn("1");
+    if (w.st.page === "call") { plays++; check(w.keyFn("s") && w.keyFn("d") && w.keyFn("t") && w.keyFn("c"), "score, down, time and cheer keys"); const g = w.st.game; w.keyFn(g.poss ? "1" : g.down === 4 ? (g.ball > 65 ? "8" : "9") : String(1 + plays % 5)); } else w.keyFn("1");
   }
   check(w.st.page === "final", "the game finished"); check(JSON.parse(readText(PROFILES)).users.Sam.game.stats.games === 1, "the game is saved to disk");
   const end = NS.scoreText(w.st);
   // Training camp: a field lesson, a lesson with questions, and the final test, all by keyboard.
-  for (const l of ["1", "8", "0"]) {
-    w.st.page = "hub"; w.play(w.st); check(w.keyFn("3") && w.st.page === "camp", "training camp is number 3"); check(w.keyFn(l) && w.st.page === "lessonstart" && w.shown.text.includes("Coach Pepper"), "lesson " + l); w.keyFn("1"); guard = 0;
+  for (const l of ["1", "8", "0", "c1", "c4", "c5"]) {
+    w.st.page = "hub"; w.play(w.st); check(w.keyFn(l[1] ? "4" : "3") && w.st.page === (l[1] ? "squad" : "camp"), "training is number 3 and 4"); check(w.keyFn(l[1] || l) && w.st.page === "lessonstart" && w.shown.text.includes(l[1] ? "Captain Joy" : "Coach Pepper"), "lesson " + l); w.keyFn("1"); guard = 0;
     while (w.st.page !== "lessondone" && guard++ < 20000) {
       if (w.st.page === "live") { const k = NS.robotKey(w.st, 1); if (k) w.keyFn({ left: "Left", right: "Right", up: "Up", down: "Down", kick: "space" }[k]); else w.liveOut(NS.liveTick(w.st, 0.1)); }
-      else if (w.st.page === "question") { const x = w.st.train.list[w.st.train.n]; w.keyFn(String(1 + w.st.train.order.indexOf(x[0] === "ref" ? x[1] : 0))); }
+      else if (w.st.page === "question") { const x = w.st.train.list[w.st.train.n]; w.keyFn(String(1 + w.st.train.order.indexOf(x[0] === "call" ? 0 : x[1]))); }
       else w.keyFn("1");
     }
     check(w.st.page === "lessondone" && w.st.train.right >= w.st.train.list.length - 1, "lesson " + l + " done");
   }
   check(JSON.parse(readText(PROFILES)).users.Sam.game.camp.foot === 3, "the stars are saved to disk");
   w.journalPage(); w.accountPage(); w.settingsPage(); w.helpPage(() => {}); w.signInPage(); w.newProfilePage();
-  print("SELFTEST OK a whole game by keyboard: " + end + ", " + plays + " plays called, pause and go on, 3 training lessons, saved");
+  print("SELFTEST OK a whole game by keyboard: " + end + ", " + plays + " plays called, pause and go on, 3 training lessons, 3 cheer lessons, saved");
   w.quit();
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });

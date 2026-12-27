@@ -47,7 +47,7 @@ app.whenReady().then(async () => {
       window.noLiveTimer = true; let g = 0; stopLive(); S.voices = false; S.sounds = false;
       while (st.page !== "final" && g++ < 60000) {
         if (st.page === "live") { const k = robotKey(st, 0.9); if (!k) { liveOut(liveTick(st, 0.1)); continue; } if (g % 2) key({ left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown", kick: " " }[k]); else document.querySelector(".pad." + (k === "kick" ? "whole" : k)).click(); continue; }
-        if (st.page === "call") { key("s"); key("d"); key("t"); key(st.game.poss ? "1" : st.game.down === 4 ? (st.game.ball > 65 ? "8" : "9") : String(1 + g % 5)); } else key("1");
+        if (st.page === "call") { key("s"); key("d"); key("t"); key("c"); key(st.game.poss ? "1" : st.game.down === 4 ? (st.game.ball > 65 ? "8" : "9") : String(1 + g % 5)); } else key("1");
         if (g % 200 === 0) await tick(1);
       }
       ok(st.page === "final" && /You won|You lost/.test(shown.text), "the game finished"); S.voices = S.sounds = true;
@@ -59,17 +59,17 @@ app.whenReady().then(async () => {
       const wide = () => ok(document.documentElement.scrollWidth <= innerWidth + 1, "training fits on the phone");
       st.page = "hub"; showScreen(view(st)); go("Training camp"); ok(st.page === "camp" && btns().some(b => b.textContent.startsWith("0. The final test")), "ten lessons"); wide();
       ok((await loadSound("voices/k_how_foot_1")).duration > 5, "Coach Pepper's voice loads"); S.voices = S.sounds = false; let c = 0;
-      for (const l of ["1", "8", "0"]) {
-        st.page = "camp"; showScreen(view(st)); key(l); ok(st.page === "lessonstart" && shown.text.includes("Coach Pepper"), "lesson " + l); key("1");
+      for (const l of ["1", "8", "0", "c1", "c4", "c5"]) {
+        st.page = l[1] ? "squad" : "camp"; showScreen(view(st)); wide(); key(l[1] || l); ok(st.page === "lessonstart" && shown.text.includes(l[1] ? "Captain Joy" : "Coach Pepper"), "lesson " + l); key("1");
         while (st.page !== "lessondone" && c++ < 20000) {
           if (st.page === "live") { const k = robotKey(st, 1); if (!k) { liveOut(liveTick(st, 0.1)); continue; } if (c % 2) key({ left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown", kick: " " }[k]); else document.querySelector(".pad." + (k === "kick" ? "whole" : k)).click(); }
-          else if (st.page === "question") { wide(); const x = st.train.list[st.train.n]; btns().filter(b => /^[1-9]\\. /.test(b.textContent))[st.train.order.indexOf(x[0] === "ref" ? x[1] : 0)].click(); }
+          else if (st.page === "question") { wide(); const x = st.train.list[st.train.n]; btns().filter(b => /^[1-9]\\. /.test(b.textContent))[st.train.order.indexOf(x[0] === "call" ? 0 : x[1])].click(); }
           else key("1");
         }
         ok(st.page === "lessondone" && st.train.right >= st.train.list.length - 1, "lesson " + l + " done, " + st.train.right);
       }
-      ok(campCount(st).passed === 3 && JSON.parse(localStorage.getItem("footballwithsona")).users.Sam.game.camp.foot === 3, "the stars are saved"); S.voices = S.sounds = true;
-      return "OK web: a whole game by keys and big buttons, " + end + ", " + said.length + " things read aloud, 3 training lessons";`);
+      ok(campCount(st).passed === 3 && campCount(st, SQUAD).stars === 9 && JSON.parse(localStorage.getItem("footballwithsona")).users.Sam.game.camp.foot === 3, "the stars are saved"); S.voices = S.sounds = true;
+      return "OK web: a whole game by keys and big buttons, " + end + ", " + said.length + " things read aloud, 3 training lessons, 3 cheer lessons";`);
   } catch (e) { out = "FAILED " + e.message; }
   await shot("end"); console.log(out);
   if (errors.length) console.log("CONSOLE: " + errors.slice(0, 5).join(" | "));

@@ -3,11 +3,12 @@
 // come from here too, so the screen and the voices always say the same thing.
 // art/build_voices.py records them into www/voices/<id>.flac.
 // The first letter of an id is the speaker: p play-by-play, c color commentator, r referee,
-// s score announcer, q players on the field, k the training coach.
+// s score announcer, q players on the field, k the training coach,
+// h the cheerleaders (art/build_cheers.py makes their chants on a beat), j the cheer captain.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
 var CAST = {
-  p: "Buzz Harlan, play-by-play", c: "Tess Morgan, commentator", r: "Referee", s: "Big Earl, score announcer", q: "Players", k: "Coach Pepper, training coach"
+  p: "Buzz Harlan, play-by-play", c: "Tess Morgan, commentator", r: "Referee", s: "Big Earl, score announcer", q: "Players", k: "Coach Pepper, training coach", h: "Cheerleaders", j: "Captain Joy, cheer captain"
 };
 // Every name a team can have. The first 16 are the league; the rest are for teams you make yourself.
 var NICKS = {
@@ -149,6 +150,36 @@ var GROUPS = {
   k_ref_falsestart: ["Somebody on offense moved too soon, before the play began."], k_ref_offside: ["A defender crossed the line too soon, before the play began."], k_ref_holding: ["A player on offense grabbed a defender, and held on to him."],
   k_ref_interference: ["A defender got in the way of a receiver, before the ball got there."], k_ref_facemask: ["A defender grabbed the bars on the front of a player's helmet."], k_ref_safety: ["The team with the ball was tackled in its own end zone."],
   k_ref_first: ["The offense moved ten yards, so it gets four new tries."], k_ref_decline: ["The other team said, no thank you, because they liked how the play ended."],
+  // ---- The cheerleaders. Each short shout starts on a beat. h_go_ (with the team's name) is made below.
+  h_start: ["Clap your hands! (clap, clap) Stomp your feet! (clap, clap) This is a team! That can't be beat!"],
+  h_td: ["Six points! Six points! Jump and shout! (clap, clap) Six points! Six points! Let it out!", "Hey, hey! What do you say? (clap, clap) We just scored! A touchdown today!"],
+  h_first: ["First and ten! Do it again! (clap, clap)", "Move that ball! (clap, clap) Move that ball! (clap, clap)"],
+  h_def: ["Defense! (clap, clap) Defense! (clap, clap)", "Push them back! Push them back! Way back! (clap, clap)"],
+  h_stop: ["Hey, hey! Look at that! (clap, clap) Our defense! Got it back!"],
+  h_kick: ["Kick it high! Kick it far! (clap, clap) Kick it over! Where you are!"],
+  h_good: ["Three more points! (clap, clap) On the board! (clap, clap)"],
+  h_behind: ["Don't give up! (clap, clap) Don't slow down! (clap, clap) Turn this game! Turn it around!"],
+  h_half: ["Left, left! Right, right! We can cheer! All day and night! (clap, clap) Jump up high! Touch the sky! Watch our team! Go running by! (clap, clap)"],
+  h_win: ["We did it! (clap, clap) We did it! (clap, clap) Shout it out! We are the winners!"],
+  h_lose: ["Win or lose! Rain or shine! (clap, clap) We love our team! All the time!"],
+  h_train: ["You can do it! (clap, clap) Yes, you can! (clap, clap)", "Way to go! (clap, clap) Way to go! (clap, clap)"],
+  // ---- Captain Joy teaches the cheers
+  j_how_moves: ["Hi, I'm Captain Joy! Welcome to the cheer squad! We have four moves. Left arrow: pompoms to the left. Right arrow: pompoms to the right. Up arrow: jump! Down arrow: clap! I call the moves, and then you do them."],
+  j_how_short: ["Now let's put the moves together. Listen to the whole routine first. When I say, your turn, do the same moves in the same order."],
+  j_how_long: ["Time for longer routines! Here is a secret. Say the moves softly to yourself, like a little song. Then they are easy to remember."],
+  j_how_pick: ["A good cheerleader knows what is happening in the game. I tell you what happened, and you pick the cheer that fits."],
+  j_how_show: ["It's the halftime show! The whole stadium is watching. Every routine is one move longer than the last one. Smile, and let's go!"],
+  j_move_l: ["Left!"], j_move_r: ["Right!"], j_move_m: ["Jump!"], j_move_d: ["Clap!"],
+  j_turn: ["Your turn!"],
+  j_yes: ["Woo! That was perfect!", "Yes! You've got spirit!", "Wonderful! Big smile!", "That's my cheerleader!"],
+  j_miss: ["Oops! That's okay. Shake your pompoms, and try the next one.", "Almost! Listen to the whole routine first."],
+  j_missquiz: ["Not that one. Listen, this is the cheer we need."],
+  j_star_0: ["Every cheerleader falls down sometimes. We always get back up! Let's try it again."],
+  j_star_1: ["You passed! One star for you!"], j_star_2: ["Two stars! The crowd loves you!"], j_star_3: ["Three stars! You were amazing! Everybody is on their feet!"],
+  j_graduate: ["You passed every cheer lesson! You are a real member of the squad now!"],
+  j_show: ["Come on down, coach! Do the halftime show with us!"],
+  j_ask_td: ["Our team just scored a touchdown! Which cheer fits?"], j_ask_first: ["Our team just made a first down. Which cheer fits?"], j_ask_def: ["The other team has the ball, and we want to stop them. Which cheer fits?"],
+  j_ask_kick: ["Our kicker is getting ready for a field goal. Which cheer fits?"], j_ask_behind: ["Our team is losing, and the players look tired. Which cheer fits?"], j_ask_lose: ["The game is over, and our team lost. Which cheer fits?"],
   // ---- Players. _l is the left ear, _m the middle, _r the right ear.
   q_hut: ["Down! Set! Hut!", "Blue forty-two! Blue forty-two! Set! Hut, hut!", "Ready! Set! Hike!"],
   q_opphut: ["Set! Green eighty! Green eighty! Hut!", "Easy! Easy! Set! Go!"],
@@ -165,7 +196,7 @@ var LINES = {};
   for (k in NICKS) {
     var N = NICKS[k], one = k === "sonateam", The = one ? N : "The " + N;   // "Sona Team has", but "The Owls have"
     LINES["p_ball_" + k] = The + (one ? " has" : " have") + " the ball."; LINES["p_td_" + k] = "Touchdown, " + N + "!"; LINES["p_win_" + k] = The + (one ? " wins" : " win") + " the game!"; LINES["p_team_" + k] = "It's " + (one ? "" : "the ") + N + ".";
-    LINES["r_time_" + k] = "Time out, " + N + "."; LINES["r_rec_" + k] = The + " will receive the kickoff."; LINES["s_" + k] = N + ","; LINES["s_lead_" + k] = The + (one ? " leads." : " lead.");
+    LINES["r_time_" + k] = "Time out, " + N + "."; LINES["r_rec_" + k] = The + " will receive the kickoff."; LINES["s_" + k] = N + ","; LINES["h_go_" + k] = "Go, " + N + "! (clap, clap) Go, " + N + "! (clap, clap)"; LINES["s_lead_" + k] = The + (one ? " leads." : " lead.");
   }
   for (d = 1; d <= 4; d++) {
     for (n = 1; n <= 25; n++) LINES["p_d" + d + "_" + n] = ORD[d] + " and " + words(n) + ".";

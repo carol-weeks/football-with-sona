@@ -82,4 +82,11 @@ for k in range(16): P.append((snare(.6 if k % 2 else .35), k * q, .8)); P.append
 b = mix(*P); e = b.copy()
 for d, g in ((.07, .3), (.15, .2), (.24, .12)): n = int(d * R); e[n:] += g * b[:-n]
 save("band", e, .5)
+# The cheerleaders: ten people clap almost together, and pompoms rustle on the left, in the middle and on the right.
+def onehand(f, w): n = int(.09 * R); return pan(filt(np.repeat((rng.standard_normal(n) * np.exp(-np.arange(n) / R * 60))[:, None], 2, 1), "band", (f, f * 2.6)), w)
+save("clap", mix(*[(onehand(rng.uniform(800, 1500), rng.uniform(-.8, .8)), .004 + rng.uniform(0, .022), rng.uniform(.6, 1)) for _ in range(10)]), .7)
+n = int(.34 * R); t = np.arange(n) / R; rustle = np.zeros((n, 2))
+for c in (0, 1): rustle[:, c] = rng.standard_normal(n) * (.35 + .65 * np.abs(np.sin(2 * np.pi * 11 * t))) * np.sin(np.pi * t / t[-1]) ** .7
+rustle = filt(rustle, "high", 2600)
+for s, p in (("l", -.92), ("m", 0), ("r", .92)): save("pom_" + s, mix((pan(rustle, p) if p else rustle, 0, 1), (pan(pitch(o("whoosh_2"), 1.2 if s != "m" else 1.5), p), 0, .5 if s != "m" else 1.2)), .55)
 print(len(os.listdir(out)), "files")

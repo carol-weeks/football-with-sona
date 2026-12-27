@@ -2,7 +2,7 @@
 // Football with Sona: the teams, plays, badges and help. Every team and person is made up.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.1.0", APP_NAME = "Football with Sona";
+var VERSION = "1.2.0", APP_NAME = "Football with Sona";
 // Strengths go from 1 to 5. c1 and c2 are the jersey colors for the drawn field.
 var TEAMS = [
   { k: "sonateam", city: "", look: "bright blue and gold", c1: "#1666d8", c2: "#ffd75e", run: 3, pass: 4, def: 3, kick: 3 },
@@ -49,7 +49,8 @@ var BADGES = {
   longkick: "Golden Foot: kick a field goal of 50 yards or more", pick: "Ball Hawk: intercept a pass", sack: "Sack Time: sack the quarterback", shutout: "Brick Wall: win without letting the other team score",
   fifty: "Scoreboard Breaker: score 50 points in one game", comeback: "Never Give Up: win after being behind at halftime", overtime: "Extra Innings: win in overtime", two: "Bold Coach: make a two-point try",
   playoffs: "Playoff Bound: reach the playoffs", champ: "Sona Bowl Champion: win the Sona Bowl", perfect: "Perfect Season: win all 8 season games", own: "Founder: make your own team", ten: "Veteran Coach: win 10 games", practice: "Hard Worker: get 5 right in a row on the practice field",
-  camp: "Camp Graduate: pass every lesson in training camp", campstar: "Star Pupil: earn 3 stars in every lesson in training camp"
+  camp: "Camp Graduate: pass every lesson in training camp", campstar: "Star Pupil: earn 3 stars in every lesson in training camp",
+  squad: "Spirit Squad: pass every cheer lesson", show: "Halftime Star: do the halftime show without a mistake"
 };
 var LEARN = [
   ["The big idea", "Two teams play on a field that is 100 yards long. There is an end zone at each end. You score by getting the ball into the other team's end zone, or by kicking it through the goal posts. The team with the most points at the end wins."],
@@ -75,18 +76,27 @@ var CALLS = {
   two: ["Go for two points", "Kick the extra point"], stop: ["Call a time out", "Run up the middle", "Quarterback sneak"]
 };
 var REFS = ["falsestart", "offside", "holding", "interference", "facemask", "safety", "first", "decline"];
+// Cheer training with Captain Joy. n: how many moves in each try.
+var SQUAD = [
+  { id: "s_moves", name: "The four moves", tip: "Left, right, jump and clap.", n: [1, 1, 1, 2, 2] }, { id: "s_short", name: "Short routines", tip: "Two or three moves in a row.", n: [2, 2, 3, 3, 3] },
+  { id: "s_long", name: "Long routines", tip: "Four to six moves in a row.", n: [4, 4, 5, 5, 6] }, { id: "s_pick", name: "The right cheer", tip: "Which cheer fits the game?" },
+  { id: "s_show", name: "The halftime show", tip: "Each routine is one move longer.", n: [3, 4, 5, 6, 7] }
+];
+var CHEERS_FOR = { td: "Six points, six points, jump and shout!", first: "First and ten, do it again!", def: "Defense! Defense!", kick: "Kick it high, kick it far!", behind: "Don't give up, don't slow down!", lose: "Win or lose, we love our team!" };
+var MOVES = { l: "left", r: "right", m: "jump", d: "clap" };
 var SOUND_LESSONS = [["rush_l", "A tackler on your left. Press the Right arrow to get away."], ["rush_r", "A tackler on your right. Press the Left arrow to get away."], ["rush_m", "A tackler right in front of you. Press the Up arrow to jump over."],
   ["dodge", "You got away from the tackler."], ["tackle", "A tackle."], ["throw", "The ball is thrown."], ["catch", "A catch."], ["pressure", "The defense is closing in. Throw the ball now!"], ["whistle", "The referee's whistle. The play is over."]];
 var HELP_TEXT = "Football with Sona is American football for blind and sighted players. You choose your team, call the plays, and then play them by ear.\n\n" +
-"Who you will hear\nBuzz Harlan calls every play. Tess Morgan sits next to Buzz and tells you what she thinks. The referee makes the calls. Big Earl, the stadium announcer, gives the score. Your players shout to you on the field. Coach Pepper teaches you in training camp.\n\n" +
+"Who you will hear\nBuzz Harlan calls every play. Tess Morgan sits next to Buzz and tells you what she thinks. The referee makes the calls. Big Earl, the stadium announcer, gives the score. Your players shout to you on the field. Coach Pepper teaches you in training camp. The cheerleaders cheer for your team, and Captain Joy teaches you their moves.\n\n" +
 "Training camp\nNew to the game? Start here. Choose Training camp in the locker room. Coach Pepper has 10 short lessons: running, passing, kicking, tackling, choosing plays and knowing the referee's calls. She tells you how, you try it, and she helps you. You can earn 3 stars in each lesson. You can do the lessons in any order, and as often as you like. The last one is a final test.\n\n" +
+"Cheerleaders\nThe cheerleaders chant your team's name, and they cheer at touchdowns, first downs and kicks. Press C during a game to hear a cheer. At halftime you can join their show. In the locker room, choose Cheer training to learn the moves. Left arrow: pompoms left. Right arrow: pompoms right. Up arrow: jump. Down arrow: clap. Captain Joy calls the moves. When she says, your turn, do them in the same order. You can turn the cheerleaders off in the game settings.\n\n" +
 "Calling plays\nPress a number to choose a play. You can press it while the voices are still talking. When the other team has the ball, choose a defense.\n\n" +
 "Running with the ball\nTacklers come from the left, from the right, or from the front. Get away from them. Tackler on your left: press the Right arrow. Tackler on your right: press the Left arrow. Tackler in front: press the Up arrow to jump over.\n\n" +
 "Passing\nYou have three receivers: left, middle and right. Listen to them call out. When one says \"I'm open\", throw to that side: Left arrow, Up arrow for the middle, or Right arrow. Do not throw to one who is covered. The Down arrow throws the ball away safely. If you wait too long, you are sacked.\n\n" +
 "Kicking\nA tone moves from ear to ear. It is highest in the middle. Press Space when it is in the middle. Long kicks need better aim.\n\n" +
 "Playing defense\nHere you go toward the sound. If the runner goes left, press the Left arrow. If he comes up the middle, press the Up arrow. If he goes right, press the Right arrow. Do the same when the ball is thrown. If you are very quick, you may intercept it.\n\n" +
 "With a touch screen\nUse the big Left, Up, Right and Down buttons, or swipe on the football field picture. Tap the picture to kick. With a screen reader on a phone, the Relaxed pace is best, because it always waits for you.\n\n" +
-"Keys during a game\nS: the score, from Big Earl. D: the down, and where the ball is. T: the time left and time outs. R: hear the screen again. P or Escape: pause. Number keys choose plays, and 0 calls a time out. Enter or Space skips the voices.\n\n" +
+"Keys during a game\nS: the score, from Big Earl. D: the down, and where the ball is. T: the time left and time outs. C: a cheer from the cheerleaders. R: hear the screen again. P or Escape: pause. Number keys choose plays, and 0 calls a time out. Enter or Space skips the voices.\n\n" +
 "Keys everywhere\nF1: help. F2: the reading voice on or off. F3: sounds on or off. F4: the recorded voices on or off. F5: repeat. Control and 1 to 5 open the tabs.\n\n" +
 "Game settings\nPace: Relaxed waits for you as long as you like. Normal and Fast have a time limit. Level: Rookie, Pro or Legend. Style: Play it yourself, or Coach only, where you call the plays and your players do the rest. You can also set how long the game is, how much the commentators talk, and whether a teammate shouts the direction.\n\n" +
 "All teams, players and announcers are made up. The voices were made with a computer voice called Kokoro. The crowd, the cheers and the whistle were recorded at real American football games by Paulmcdonald, elisfkc, Ryan Dickey, SGT Jose Torres Jr and Thalan, and shared under Creative Commons licenses or in the public domain. Those teams have nothing to do with this game.";

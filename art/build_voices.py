@@ -5,6 +5,7 @@
 # To record some lines again: REDO="p_int_1 c_big_2" (REDO_SPEED=0.95 to change the speed).
 # KOKORO is a folder with config.json, kokoro-v1_0.pth and voices/ from huggingface.co/hexgrad/Kokoro-82M (Apache 2.0).
 # It needs kokoro, numpy, scipy and soundfile. Finished lines are skipped.
+# The cheerleaders (h_) are made by build_cheers.py.
 # Copyright (C) 2026 Carol and Josh (jhdrummer3).
 import json, os, re, sys
 import numpy as np, soundfile as sf, torch
@@ -28,6 +29,7 @@ def cast(i):
     if i.startswith("q_hut"): return ("am_puck", 1.05, 1.0, 0, "field")
     if i.startswith("q_opphut"): return ("am_echo", 1.05, .95, 0, "field")
     if i.startswith("q_open") or i.startswith("q_cov"): return ({"l": "am_eric", "m": "am_puck", "r": "am_liam"}[i.split("_")[-2]], 1.2, 1.06, side, "field")
+    if i.startswith("j_"): return ("af_sarah", 1.08, 1.05, side, "field")
     return ("am_eric", 1.25, 1.04, side, "field")
 def band(x, lo, hi): return sosfilt(butter(2, [lo, hi], "band", fs=R, output="sos"), x)
 def room(x, delays, wet):
@@ -47,7 +49,7 @@ def place(x, where, pan):
     return np.stack([l, r], 1)
 if __name__ == "__main__":
     K = os.environ.get("KOKORO", "kokoro"); pipe = KPipeline(lang_code="a", repo_id="hexgrad/Kokoro-82M", model=KModel(repo_id="hexgrad/Kokoro-82M", config=K + "/config.json", model=K + "/kokoro-v1_0.pth").eval()); redo = os.environ.get("REDO", "").split(); rs = float(os.environ.get("REDO_SPEED", 1))
-    todo = [i for i in sorted(lines) if (i in redo if redo else not os.path.exists(f"{out}/{i}.flac"))][part::parts]
+    todo = [i for i in sorted(lines) if not i.startswith("h_") and (i in redo if redo else not os.path.exists(f"{out}/{i}.flac"))][part::parts]
     if os.environ.get("BACKWARD"): todo.reverse()
     for n, i in enumerate(todo):
         if not redo and os.path.exists(f"{out}/{i}.flac"): continue   # another recorder did it

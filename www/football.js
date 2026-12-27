@@ -11,7 +11,7 @@ function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
 var SIDES = ["l", "m", "r"], SIDE_NAME = { l: "left", m: "middle", r: "right" }, KEY_SIDE = { left: "l", up: "m", right: "r" };
 
 function newState(seed) {
-  return { v: 1, seed: seed >>> 0, name: "", team: null, own: null, page: "start", opts: { pace: "normal", level: 1, qlen: 4, style: "play", chatter: "full", spotter: true },
+  return { v: 1, seed: seed >>> 0, name: "", team: null, own: null, page: "start", opts: { pace: "normal", level: 1, qlen: 4, style: "play", chatter: "full", spotter: true, squad: true },
     stats: { games: 0, wins: 0, losses: 0, points: 0, tds: 0, best: 0, longRun: 0, longPass: 0, longKick: 0, ints: 0, sacks: 0, seasons: 0, titles: 0, streak: 0 }, badges: [], game: null, season: null, live: null, pageNo: 0, camp: {}, train: null };
 }
 function fixState(s) {
@@ -31,6 +31,8 @@ function any(st, group) { var g = GROUPS[group], last = (st.lastSaid = st.lastSa
 var CHEERS = ["cheer", "cheer2", "cheer3"], cheers = 0;   // three real touchdown crowds take turns
 function snd(name, wait) { if (name === "cheer") name = CHEERS[cheers++ % 3]; TALK.push({ s: name, wait: !!wait }); }
 function color(st, group, chance) { if (st.opts.chatter === "full" && rnd(st) < chance) any(st, group); }
+function squad(st, group, chance) { if (st.opts.squad && rnd(st) < chance) any(st, group); }   // the cheerleaders
+function squadGo(st) { if (st.opts.squad) line("h_go_" + nickKey(st, st.team)); }
 function talkText(talk) {
   var out = [], who = "", c, i;
   for (i = 0; i < talk.length; i++) {
@@ -62,7 +64,7 @@ function newGame(st, opp, kind) {
     stat: [0, 1].map(function () { return { run: 0, pass: 0, first: 0, turn: 0, sacks: 0, tds: 0, pen: 0 }; }) };
   st.page = "toss"; TALK = [];
   line(kind === "bowl" ? "p_bowl_1" : ""); if (kind === "playoff") line("p_playoff_1"); if (!kind || kind === "quick" || kind === "season") any(st, "p_hello");
-  snd("cheer"); color(st, "c_hello", 0.8); line("s_welcome_1"); line("s_" + nickKey(st, st.team)); line("s_" + nickKey(st, opp)); snd("whistle", true); line("r_toss_1");
+  snd("cheer"); color(st, "c_hello", 0.8); line("s_welcome_1"); line("s_" + nickKey(st, st.team)); line("s_" + nickKey(st, opp)); squadGo(st); squad(st, "h_start", 0.4); snd("whistle", true); line("r_toss_1");
   return view(st);
 }
 function toss(st, call) {
@@ -111,9 +113,9 @@ function next(st) {
       cpuTry(st); continue;
     }
     if (g.q <= 4 && g.clock <= 0) {
-      if (g.q === 1 || g.q === 3) { snd("whistle", true); line(g.q === 1 ? "r_endq1_1" : "r_endq3_1"); g.q++; g.clock = st.opts.qlen * 60; g.running = false; g.warned = false; if (st.opts.chatter === "full" || g.kick < 0) scoreTalk(st); continue; }
+      if (g.q === 1 || g.q === 3) { snd("whistle", true); line(g.q === 1 ? "r_endq1_1" : "r_endq3_1"); g.q++; g.clock = st.opts.qlen * 60; g.running = false; g.warned = false; if (st.opts.chatter === "full" || g.kick < 0) scoreTalk(st); if (trailing(g, 0)) squad(st, "h_behind", 0.8); continue; }
       if (g.q === 2) {
-        snd("whistle", true); line("r_endhalf_1"); any(st, "p_half"); scoreTalk(st); color(st, "c_half", 0.7); snd("band");
+        snd("whistle", true); line("r_endhalf_1"); any(st, "p_half"); scoreTalk(st); color(st, "c_half", 0.7); squad(st, "h_half", 1); snd("band"); if (st.opts.squad) line("j_show_1");
         g.half = g.score.slice(); st.page = "half"; return view(st);
       }
       if (g.score[0] === g.score[1]) {
@@ -125,6 +127,7 @@ function next(st) {
     if (g.poss === 1 && g.down === 4) { if (cpuFourth(st)) continue; }
     st.page = "call";
     if (g.fresh) { if (g.down === 1 && g.poss !== g.lastPoss) line("p_ball_" + nickKey(st, g.t[g.poss])); g.fresh = false; g.lastPoss = g.poss; }
+    if (g.poss === 1 && g.down === 3) squad(st, "h_def", 0.4);
     ddTalk(st);
     if (g.down === 4 && g.poss === 0) color(st, "p_fourth", 0.5);
     else if (g.ball >= 85 && g.down === 1) color(st, "p_redzone", 0.4);
@@ -135,7 +138,7 @@ function next(st) {
 }
 function finishGame(st) {
   var g = st.game, won = g.score[0] > g.score[1], w = won ? 0 : 1, s = st.stats;
-  g.done = true; snd("whistle", true); if (g.q <= 4) line("r_endgame_1"); any(st, "p_final"); line("p_win_" + nickKey(st, g.t[w])); snd(won ? "cheer" : "groan"); scoreTalk(st, true); any(st, "c_final");
+  g.done = true; snd("whistle", true); if (g.q <= 4) line("r_endgame_1"); any(st, "p_final"); line("p_win_" + nickKey(st, g.t[w])); snd(won ? "cheer" : "groan"); squad(st, won ? "h_win" : "h_lose", 1); scoreTalk(st, true); any(st, "c_final");
   s.games++; s.points += g.score[0]; s.best = Math.max(s.best, g.score[0]); award(st, "firstgame");
   if (won) {
     s.wins++; s.streak++; award(st, "firstwin"); if (s.wins >= 10) award(st, "ten");
@@ -271,6 +274,15 @@ function liveTick(st, dt) {
     var per = L.swing, ph = (L.t % per) / per, x = ph < 0.5 ? ph * 4 - 1 : 3 - ph * 4, step = Math.round((x + 1) * 4);
     L.x = x; if (step !== L.step) { L.step = step; out.msgs.push({ sound: "aim" + step }); } out.scene = true; return out;
   }
+  if (L.kind === "cheer") {
+    if (L.phase === "show") {
+      if (L.left > 0) return out;
+      if (L.shown < L.seq.length) { L.now = L.seq[L.shown++]; L.left = { relaxed: 1.4, normal: 1.05, fast: 0.75 }[st.opts.pace]; L.msg = MOVES[L.now].toUpperCase(); out.msgs.push({ voice: "j_move_" + L.now + "_1", text: cap(MOVES[L.now]) + "!" }); }
+      else { L.phase = "do"; L.now = ""; L.at = L.t + 0.6; L.msg = "YOUR TURN!"; out.msgs.push({ voice: "j_turn_1", text: "Your turn!" }); }
+      out.scene = true;
+    } else if (P.win && L.t - L.at > P.win * 2.4) { L.slow = true; finish(st, out); }
+    return out;
+  }
   if (L.kind === "sack") { if (L.left <= 0) { L.done = true; finish(st, out); } return out; }
   if (L.kind === "pass") {
     if (L.left <= 0) {
@@ -306,6 +318,14 @@ function liveKey(st, k) {
   var L = st.live, out = { msgs: [], finished: false };
   if (!L || st.page !== "live") return out;
   if (L.kind === "kick") { if (k === "kick" || k === "up") { L.err = L.x || 0; out.msgs.push({ sound: "kick" }); finish(st, out); } return out; }
+  if (L.kind === "cheer") {
+    var mv = { left: "l", right: "r", up: "m", down: "d", kick: "d" }[k];
+    if (!mv || L.phase !== "do") return out;
+    out.msgs.push({ sound: mv === "d" ? "clap" : "pom_" + mv }); L.now = mv; L.at = L.t; out.scene = true;
+    if (mv !== L.seq[L.i]) { L.bad = mv; finish(st, out); return out; }
+    L.i++; L.msg = MOVES[mv].toUpperCase() + "! " + L.i + " of " + L.seq.length; if (L.i >= L.seq.length) { L.good = true; finish(st, out); }
+    return out;
+  }
   if (L.kind === "pass") {
     if (k === "down") { L.away = true; out.msgs.push({ sound: "throw" }); finish(st, out); return out; }
     if (KEY_SIDE[k]) throwTo(st, KEY_SIDE[k], out);
@@ -378,7 +398,7 @@ function settle(st, L) {
     line("p_loss_" + -y); g.ball += y; color(st, "c_sack", 0.4); return down(st, 0);
   }
   if (L.int) {
-    any(st, "p_int"); snd(bad); s.turn++; if (!me) { st.stats.ints++; award(st, "pick"); }
+    any(st, "p_int"); snd(bad); s.turn++; if (!me) { st.stats.ints++; award(st, "pick"); squad(st, "h_stop", 0.5); }
     at = clamp(g.ball + (L.air || airYards(st, L.play)), 1, 105); var spot = 100 - at, ret = ri(st, 0, 14) + (rnd(st) < 0.06 ? 90 : 0);
     if (spot < 0) { spot = 20; ret = 0; }
     change(st, d, spot);
@@ -402,7 +422,7 @@ function settle(st, L) {
   snd("tackle"); any(st, pass ? (y >= 20 ? "p_passbig" : y >= 9 ? "p_passmid" : "p_passshort") : y < 0 ? "p_runloss" : y <= 1 ? "p_runstuff" : y >= 12 ? "p_runbig" : "p_runmid");
   if (y >= 12) snd(good);
   if (rnd(st) < (L.hit ? 0.028 : 0.012)) {
-    any(st, "p_fumble"); snd(bad); s.turn++; if (pass) s.pass += y; else s.run += y;
+    any(st, "p_fumble"); snd(bad); if (!me) squad(st, "h_stop", 0.5); s.turn++; if (pass) s.pass += y; else s.run += y;
     change(st, d, 100 - (g.ball + y)); g.running = false; color(st, "c_turnover", 0.7); return next(st);
   }
   line(y < 0 ? "p_loss_" + -y : "p_gain_" + y); g.ball += y; if (pass) s.pass += y; else s.run += y; records(st, me, pass, y);
@@ -414,18 +434,18 @@ function records(st, me, pass, y) { if (!me) return; if (pass) { st.stats.longPa
 function down(st, y) {
   var g = st.game;
   snd("whistle", true);
-  if (g.ball >= g.first) { g.stat[g.poss].first++; any(st, "p_first"); line("r_first_1"); g.down = 1; g.first = Math.min(100, g.ball + 10); return next(st); }
+  if (g.ball >= g.first) { g.stat[g.poss].first++; any(st, "p_first"); line("r_first_1"); if (g.poss === 0) squad(st, "h_first", 0.3); g.down = 1; g.first = Math.min(100, g.ball + 10); return next(st); }
   if (++g.down > 4) { over(st); color(st, "c_hold", 0.5); }
   return next(st);
 }
 function touchdown(st, team, byDefense) {
   var g = st.game;
   g.score[team] += 6; g.stat[team].tds++; g.running = false; g.conv = team; if (g.ot) { g.ot.had[team] = true; if (byDefense) g.ot.sudden = true; }
-  line("p_td_" + nickKey(st, g.t[team])); snd(team === 0 ? "cheer" : "groan"); snd("whistle", true); line("r_td_1"); if (team === 0) { snd("band"); st.stats.tds++; award(st, "td"); }
+  line("p_td_" + nickKey(st, g.t[team])); snd(team === 0 ? "cheer" : "groan"); snd("whistle", true); line("r_td_1"); if (team === 0) { snd("band"); squad(st, "h_td", 0.8); st.stats.tds++; award(st, "td"); }
   color(st, "c_td", 0.7);
   return next(st);
 }
-function over(st) { var g = st.game; any(st, "p_downs"); snd(g.poss === 0 ? "groan" : "cheer"); change(st, 1 - g.poss, 100 - g.ball); g.running = false; }
+function over(st) { var g = st.game; any(st, "p_downs"); snd(g.poss === 0 ? "groan" : "cheer"); if (g.poss === 1) squad(st, "h_stop", 0.5); change(st, 1 - g.poss, 100 - g.ball); g.running = false; }
 function safety(st, off) {
   var g = st.game, d = 1 - off;
   any(st, "p_safety"); g.score[d] += 2; snd("whistle", true); line("r_safety_1"); snd(d === 0 ? "cheer" : "groan"); scoreTalk(st); if (g.ot) g.ot.sudden = true; g.kick = off; g.running = false; return next(st);
@@ -440,7 +460,7 @@ function kickDist(g) { return 117 - g.ball; }
 function tol(st, dist) { return clamp(0.8 - (dist - 18) * 0.0125, 0.14, 0.8) + (teamOf(st, st.team).kick - 3) * 0.035 - (st.opts.level - 2) * 0.06; }
 function startKick(st, dist, xp) {
   var L = { kind: "kick", off: 0, dist: dist, xp: xp, t: 0, x: -1, step: -1, swing: pace(st).swing, msg: "Press Space when the tone is in the middle." };
-  if (!xp) line("p_fg_" + clamp(dist, 18, 65));
+  if (!xp) { line("p_fg_" + clamp(dist, 18, 65)); squad(st, "h_kick", 0.4); }
   if (st.opts.style === "coach") { L.err = 0; L.auto = true; return settle(st, L); }
   st.live = L; st.page = "live"; return view(st);
 }
@@ -455,7 +475,7 @@ function doKick(st, L) {
 function kickResult(st, team, ok, short, side, dist) {
   var g = st.game;
   if (ok) {
-    any(st, "p_good"); snd(team === 0 ? "cheer" : "groan"); line("r_good_1"); g.score[team] += 3; color(st, "c_kickgood", 0.4); scoreTalk(st); if (Math.abs(g.score[0] - g.score[1]) >= 17) color(st, "c_ahead", 0.5); if (g.q <= 4) clockTalk(g);
+    any(st, "p_good"); snd(team === 0 ? "cheer" : "groan"); line("r_good_1"); if (team === 0) squad(st, "h_good", 0.6); g.score[team] += 3; color(st, "c_kickgood", 0.4); scoreTalk(st); if (Math.abs(g.score[0] - g.score[1]) >= 17) color(st, "c_ahead", 0.5); if (g.q <= 4) clockTalk(g);
     if (g.ot) g.ot.had[team] = true; g.kick = team; if (team === 0) { st.stats.longKick = Math.max(st.stats.longKick, dist); if (dist >= 50) award(st, "longkick"); }
   } else { any(st, short ? "p_shortkick" : side); snd(team === 0 ? "groan" : "cheer"); line("r_nogood_1"); color(st, "c_kickbad", 0.4); change(st, 1 - team, Math.max(20, 100 - g.ball + 7)); }
 }
@@ -520,6 +540,7 @@ function startDrill(st, id) {
 }
 function practiceDone(st, L) {
   var ok, text;
+  if (L.show) return showDone(st, L);
   if (L.train) return tryDone(st, L);
   st.live = null; st.page = "drilldone";
   if (L.drill === "run") { ok = !L.hit; text = ok ? "Great! You got away from all " + L.k + " tacklers." : "Tackled! You got away from " + L.i + ". Remember: go away from the sound. In front means press Up."; snd(ok ? "cheer" : "tackle"); }
@@ -535,25 +556,28 @@ function practiceDone(st, L) {
 // ---- Training camp ------------------------------------------------------------------------------------
 // st.train is the lesson now: id, the list of tries, n (how many are done), right. st.camp keeps the stars.
 function shuffle(st, a) { for (var i = a.length - 1, j, t; i > 0; i--) { j = ri(st, 0, i); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-function lessonOf(id) { for (var i = 0; i < CAMP.length; i++) if (CAMP[i].id === id) return CAMP[i]; return CAMP[0]; }
+function isSquad(id) { return id.slice(0, 2) === "s_"; }
+function lessonOf(id) { return CAMP.concat(SQUAD).filter(function (l) { return l.id === id; })[0] || CAMP[0]; }
 function starText(n) { return n ? n + (n === 1 ? " star" : " stars") : "no stars yet"; }
-function campCount(st) { var p = 0, s = 0; CAMP.forEach(function (c) { var n = st.camp[c.id] || 0; s += n; if (n) p++; }); return { passed: p, stars: s }; }
+function campCount(st, list) { var p = 0, s = 0; (list || CAMP).forEach(function (c) { var n = st.camp[c.id] || 0; s += n; if (n) p++; }); return { passed: p, stars: s }; }
 function howTo(st, id) {   // Coach Pepper explains, and lets you hear it
+  if (isSquad(id)) { line("j_how_" + id.slice(2) + "_1"); if (id === "s_moves") ["l", "r", "m", "d"].forEach(function (s) { line("j_move_" + s + "_1"); snd(s === "d" ? "clap" : "pom_" + s, true); }); if (id === "s_show") { snd("cheer"); squad(st, "h_half", 1); } return; }
   line("k_how_" + id + "_1");
   if (id === "foot") ["l", "r", "m"].forEach(function (s) { snd("rush_" + s, true); line("k_demo_" + s + "_1"); });
 }
 function openLesson(st, id) {
   var q = function (kind, list, n) { return shuffle(st, list.slice()).slice(0, n).map(function (x) { return [kind, x]; }); }, list;
-  if (id === "call") list = q("call", Object.keys(CALLS), 5); else if (id === "ref") list = q("ref", REFS, 5);
+  if (id === "call") list = q("call", Object.keys(CALLS), 5); else if (id === "ref") list = q("ref", REFS, 5); else if (id === "s_pick") list = q("pick", Object.keys(CHEERS_FOR), 5);
   else if (id === "final") list = [["long", 1], ["short", 2], ["kick", 2], ["tackle", 2], ["defend", 2]].concat(q("call", Object.keys(CALLS), 1), q("ref", REFS, 1));
   else list = [0, 1, 2, 3, 4].map(function (n) { return [id, n]; });
   st.train = { id: id, list: list, n: 0, right: 0, order: null }; st.live = null; st.page = "lessonstart"; howTo(st, id); return view(st);
 }
-function askTalk(st) { var x = st.train.list[st.train.n]; if (x[0] === "call") line("k_ask_" + x[1] + "_1"); else { snd("whistle", true); line("r_" + x[1] + "_1"); line("k_whatcall_1"); } }
+function askTalk(st) { var x = st.train.list[st.train.n]; if (x[0] === "call") line("k_ask_" + x[1] + "_1"); else if (x[0] === "pick") line("j_ask_" + x[1] + "_1"); else { snd("whistle", true); line("r_" + x[1] + "_1"); line("k_whatcall_1"); } }
 function nextTry(st) {
   var T = st.train, x = T.list[T.n], id = x[0], n = x[1], L;
-  if (id === "call" || id === "ref") {
-    T.order = id === "call" ? shuffle(st, CALLS[n].map(function (_, i) { return i; })) : shuffle(st, [n].concat(shuffle(st, REFS.filter(function (r) { return r !== n; })).slice(0, 2)));
+  if (isSquad(id)) return startRoutine(st, id, lessonOf(id).n[n]);
+  if (id === "call" || id === "ref" || id === "pick") {
+    T.order = id === "call" ? shuffle(st, CALLS[n].map(function (_, i) { return i; })) : shuffle(st, [n].concat(shuffle(st, (id === "ref" ? REFS : Object.keys(CHEERS_FOR)).filter(function (r) { return r !== n; })).slice(0, 2)));
     st.page = "question"; askTalk(st); return view(st);
   }
   L = { practice: true, train: true, drill: id, off: id === "tackle" || id === "defend" ? 1 : 0, play: { short: "quick", deep: "deep", defend: "medium" }[id] || "inside", def: "balanced", e: 0, yds: 0, air: 0, t: 0, i: 0, msg: "", fast: n * 0.07 };
@@ -566,7 +590,18 @@ function nextTry(st) {
   }
   st.live = L; st.page = "live"; return view(st);
 }
+// Captain Joy calls the moves, and then you do them. show: at halftime of a real game.
+function startRoutine(st, id, n, show) {
+  var seq = [], m;
+  while (seq.length < n) { m = pick(st, ["l", "r", "m", "d"]); if (seq.length < 2 || m !== seq[seq.length - 1] || m !== seq[seq.length - 2]) seq.push(m); }
+  st.live = { practice: true, train: !show, show: !!show, drill: id, kind: "cheer", off: 0, seq: seq, i: 0, shown: 0, now: "", phase: "show", left: 0.5, t: 0, yds: 0, msg: "" }; st.page = "live"; return view(st);
+}
+function routineText(L) { return L.good ? "You did " + (L.seq.length === 1 ? "the move!" : "all " + L.seq.length + " moves!") : (L.slow ? "That took too long. " : "You did " + MOVES[L.bad] + ". ") + "Move " + (L.i + 1) + " was " + MOVES[L.seq[L.i]] + "."; }
+function showDone(st, L) {   // back from the halftime show
+  st.live = null; st.page = "half"; snd("cheer"); any(st, L.good ? "j_yes" : "j_miss"); if (L.good) award(st, "show"); st.note = routineText(L); return view(st);
+}
 function tryDone(st, L) {   // a try on the field
+  if (L.kind === "cheer") { st.live = null; snd(L.good ? "cheer" : "wrong"); any(st, L.good ? "j_yes" : "j_miss"); return scoreTry(st, !!L.good, routineText(L)); }
   var d = L.drill, run = d === "foot" || d === "long", pass = d === "short" || d === "deep", ok, text;
   st.live = null;
   if (run) { ok = !L.hit; snd(ok ? "cheer" : "tackle"); text = ok ? "You got away from " + (L.k === 1 ? "the tackler." : "all " + L.k + " tacklers.") : "Tackled." + (L.k > 1 ? " You got away from " + L.i + " of " + L.k + "." : ""); }
@@ -578,35 +613,37 @@ function tryDone(st, L) {   // a try on the field
 }
 function answer(st, right) {   // an answer to a question
   var T = st.train, x = T.list[T.n];
+  if (x[0] === "pick") { any(st, right ? "j_yes" : "j_missquiz"); line("h_" + x[1] + "_1"); return scoreTry(st, right, right ? "Right." : "Not right."); }
   any(st, right ? "k_yes" : "k_miss_quiz"); line((x[0] === "call" ? "k_ans_" : "k_ref_") + x[1] + "_1");
   return scoreTry(st, right, right ? "Right." : "Not right.");
 }
 function scoreTry(st, ok, text) {
-  var T = st.train, all = T.list.length, stars, c;
+  var T = st.train, all = T.list.length, stars, c, sq = isSquad(T.id), list = sq ? SQUAD : CAMP, who = sq ? "j" : "k";
   T.n++; if (ok) T.right++; T.order = null; st.note = text; st.page = "nexttry";
+  if (T.n < all && ok && !sq) squad(st, "h_train", 0.35);
   if (T.n >= all) {
-    stars = Math.max(0, 3 - (all - T.right)); T.stars = stars; st.page = "lessondone"; c = campCount(st).passed; st.camp[T.id] = Math.max(st.camp[T.id] || 0, stars);
-    snd("whistle", true); line("k_star_" + stars + "_1"); if (stars === 3) snd("cheer");
-    if (campCount(st).passed === CAMP.length) { if (c < CAMP.length) line("k_graduate_1"); award(st, "camp"); } if (campCount(st).stars === CAMP.length * 3) award(st, "campstar");
+    stars = Math.max(0, 3 - (all - T.right)); T.stars = stars; st.page = "lessondone"; c = campCount(st, list).passed; st.camp[T.id] = Math.max(st.camp[T.id] || 0, stars);
+    snd("whistle", true); line(who + "_star_" + stars + "_1"); if (stars === 3) snd("cheer"); if (stars && !sq) squad(st, "h_train", 1);
+    if (campCount(st, list).passed === list.length) { if (c < list.length) line(who + "_graduate_1"); award(st, sq ? "squad" : "camp"); } if (!sq && campCount(st).stars === CAMP.length * 3) award(st, "campstar");
   }
   return view(st);
 }
 function campScreen(st) {
-  var T = st.train, hub = go(st, "hub"), camp = go(st, "camp"), c = campCount(st), les = T && lessonOf(T.id), again = ch("Do this lesson again", function () { return openLesson(st, T.id); }), i, x, sum = T && "Right so far: " + T.right + " of " + T.n + ".";
-  if (st.page === "camp" || !T) {
-    st.page = "camp"; for (i = 0; i < CAMP.length - 1 && st.camp[CAMP[i].id]; i++);
-    return { title: "Training camp", text: "Coach Pepper has 10 lessons. You passed " + c.passed + ", and you have " + c.stars + " of 30 stars.\n" + (c.passed === CAMP.length ? "You passed them all! Do any lesson again when you like." : "Next for you: " + CAMP[i].name + ". You can also choose any other lesson."), choices: CAMP.map(function (l) { return ch(l.name + ". " + l.tip + " " + cap(starText(st.camp[l.id])) + ".", function () { return openLesson(st, l.id); }); }), back: hub };
+  var T = st.train, sq = st.page === "squad" || (st.page !== "camp" && T && isSquad(T.id)), list = sq ? SQUAD : CAMP, home = sq ? "squad" : "camp", place = sq ? "cheer training" : "training camp", who = sq ? "Captain Joy" : "Coach Pepper", hub = go(st, "hub"), camp = go(st, home), c = campCount(st, list), les = T && lessonOf(T.id), again = ch("Do this lesson again", function () { return openLesson(st, T.id); }), i, x, sum = T && "Right so far: " + T.right + " of " + T.n + ".";
+  if (st.page === home || !T) {
+    st.page = home; for (i = 0; i < list.length - 1 && st.camp[list[i].id]; i++);
+    return { title: cap(place), text: who + " has " + list.length + " lessons. You passed " + c.passed + ", and you have " + c.stars + " of " + list.length * 3 + " stars.\n" + (c.passed === list.length ? "You passed them all! Do any lesson again when you like." : "Next for you: " + list[i].name + ". You can also choose any other lesson."), choices: list.map(function (l) { return ch(l.name + ". " + l.tip + " " + cap(starText(st.camp[l.id])) + ".", function () { return openLesson(st, l.id); }); }), back: hub };
   }
-  if (st.page === "lessonstart") return { title: les.name, text: les.tip + " " + T.list.length + " tries.", prompt: "Ready? Press 1 to start.", choices: [ch("Start", function () { return nextTry(st); }), ch("Hear Coach Pepper again", function () { howTo(st, T.id); return view(st); }), ch("Back to training camp", camp)], back: camp };
+  if (st.page === "lessonstart") return { title: les.name, text: les.tip + " " + T.list.length + " tries.", prompt: "Ready? Press 1 to start.", choices: [ch("Start", function () { return nextTry(st); }), ch("Hear " + who + " again", function () { howTo(st, T.id); return view(st); }), ch("Back to " + place, camp)], back: camp };
   if (st.page === "question") {
-    x = T.list[T.n]; var ref = x[0] === "ref";
-    return { title: les.name, text: "Question " + (T.n + 1) + " of " + T.list.length + "." + (TALK.length ? "" : "\n" + (ref ? "The referee says: " + LINES["r_" + x[1] + "_1"] + "\n" + LINES.k_whatcall_1 : LINES["k_ask_" + x[1] + "_1"])), prompt: "Choose your answer.",
-      choices: T.order.map(function (o) { return ch(ref ? LINES["k_ref_" + o + "_1"] : CALLS[x[1]][o] + ".", function () { return answer(st, ref ? o === x[1] : o === 0); }); }).concat([ch("Hear it again", function () { askTalk(st); return view(st); })]), back: camp };
+    x = T.list[T.n]; var ref = x[0] === "ref", cheer = x[0] === "pick";
+    return { title: les.name, text: "Question " + (T.n + 1) + " of " + T.list.length + "." + (TALK.length ? "" : "\n" + (ref ? "The referee says: " + LINES["r_" + x[1] + "_1"] + "\n" + LINES.k_whatcall_1 : LINES[(cheer ? "j_ask_" : "k_ask_") + x[1] + "_1"])), prompt: "Choose your answer.",
+      choices: T.order.map(function (o) { return ch(ref ? LINES["k_ref_" + o + "_1"] : cheer ? CHEERS_FOR[o] : CALLS[x[1]][o] + ".", function () { return answer(st, ref || cheer ? o === x[1] : o === 0); }); }).concat([ch("Hear it again", function () { askTalk(st); return view(st); })]), back: camp };
   }
-  if (st.page === "nexttry") return { title: les.name, text: sum + " " + (T.list.length - T.n) + " to go.", choices: [ch("Next", function () { return nextTry(st); }), ch("Hear how to do it again", function () { howTo(st, T.id); return view(st); }), ch("Stop, and go back to training camp", camp)], back: camp };
-  i = CAMP.indexOf(les);
-  return { title: les.name + ": done", text: "You got " + T.right + " of " + T.list.length + " right: " + (T.stars ? starText(T.stars) : "no stars this time") + "." + (T.stars ? "" : " You need " + (T.list.length - 2) + " to pass.") + " You passed " + c.passed + " of 10 lessons.",
-    choices: (i + 1 < CAMP.length && T.stars ? [ch("Next lesson: " + CAMP[i + 1].name, function () { return openLesson(st, CAMP[i + 1].id); }), again] : [again]).concat([ch("Training camp", camp), ch("Locker room", hub)]), back: camp };
+  if (st.page === "nexttry") return { title: les.name, text: sum + " " + (T.list.length - T.n) + " to go.", choices: [ch("Next", function () { return nextTry(st); }), ch("Hear how to do it again", function () { howTo(st, T.id); return view(st); }), ch("Stop, and go back to " + place, camp)], back: camp };
+  i = list.indexOf(les);
+  return { title: les.name + ": done", text: "You got " + T.right + " of " + T.list.length + " right: " + (T.stars ? starText(T.stars) : "no stars this time") + "." + (T.stars ? "" : " You need " + (T.list.length - 2) + " to pass.") + " You passed " + c.passed + " of " + list.length + " lessons.",
+    choices: (i + 1 < list.length && T.stars ? [ch("Next lesson: " + list[i + 1].name, function () { return openLesson(st, list[i + 1].id); }), again] : [again]).concat([ch(cap(place), camp), ch("Locker room", hub)]), back: camp };
 }
 
 // ---- Screens ------------------------------------------------------------------------------------------
@@ -623,6 +660,7 @@ function gameKey(st, k) {   // S, D and T during a game: the announcers answer
   if (!g || g.done) return null;
   if (k === "s") { scoreTalk(st); clockTalk(g); return { talk: take(), text: scoreText(st) + ". " + clockText(g) + "." }; }
   if (k === "d" && st.page === "call") { ddTalk(st); return { talk: take(), text: whereText(st) }; }
+  if (k === "c") { if (!st.opts.squad) return { talk: [], text: "The cheerleaders are off. You can turn them on in the game settings." }; if (rnd(st) < 0.4) squadGo(st); else any(st, g.poss === 1 ? "h_def" : trailing(g, 0) && rnd(st) < 0.5 ? "h_behind" : "h_first"); var t = take(); return { talk: t, text: talkText(t) }; }
   if (k === "t") { clockTalk(g); return { talk: take(), text: clockText(g) + ". You have " + outs(g.to[0]) + " left. " + theyHave(st, g.t[1]) + " " + g.to[1] + "." }; }
   return null;
 }
@@ -642,8 +680,9 @@ function view(st) {
   if (scr.prompt === undefined) scr.prompt = scr.text;
   if (st.note) { scr.prompt = st.note + " " + scr.prompt; scr.text = st.note + "\n\n" + scr.text; st.note = ""; }
   if (badge) { scr.text = badge + "\n\n" + scr.text; scr.prompt = badge + " " + scr.prompt; scr.badge = true; }
+  st.pom = talk.some(function (x) { return x.v && x.v.charAt(0) === "h"; });   // the cheerleaders in the picture jump
   scr.talk = talk; scr.text = (t ? t + "\n\n" : "") + scr.text;
-  var inGame = st.game && !st.game.done && ["call", "conv", "live", "toss", "half", "pause"].indexOf(st.page) >= 0; scr.field = !!(inGame || (st.live && st.page === "live")); scr.crowd = !!(inGame || (st.page === "final"));
+  var inGame = st.game && !st.game.done && ["call", "conv", "live", "toss", "half", "pause"].indexOf(st.page) >= 0; scr.field = !!(inGame || (st.live && st.page === "live")); scr.crowd = !!((inGame && !(st.page === "live" && st.live.practice && !st.live.show)) || (st.page === "final"));
   return scr;
 }
 function screen(st) {
@@ -660,7 +699,7 @@ function screen(st) {
     cs = [];
     cs.push(g && !g.done ? ch("Go on with your game: " + scoreText(st), function () { st.page = "resume"; return view(st); }) : ch("Quick game", go(st, "quick")));
     cs.push(ch(st.season && !st.season.over ? "Season: " + (st.season.stage === "season" ? "week " + (st.season.week + 1) + " of 8" : STAGES[st.season.stage]) : "Start a season", function () { if (!st.season || st.season.over) newSeason(st); st.page = "season"; return view(st); }));
-    cs.push(ch("Training camp with Coach Pepper: " + campCount(st).passed + " of 10 lessons passed", go(st, "camp")), ch("Practice field: one skill, as many tries as you like", go(st, "practice")), ch("Learn the rules of football", go(st, "learn")), ch("Learn the sounds", go(st, "sounds")), ch("Game settings", go(st, "opts")), ch("Change my team", go(st, "teams")), ch("My records and badges", go(st, "records")));
+    cs.push(ch("Training camp with Coach Pepper: " + campCount(st).passed + " of 10 lessons passed", go(st, "camp")), ch("Cheer training with Captain Joy: " + campCount(st, SQUAD).passed + " of 5 lessons passed", go(st, "squad")), ch("Practice field: one skill, as many tries as you like", go(st, "practice")), ch("Learn the rules of football", go(st, "learn")), ch("Learn the sounds", go(st, "sounds")), ch("Game settings", go(st, "opts")), ch("Change my team", go(st, "teams")), ch("My records and badges", go(st, "records")));
     return { title: "Locker room", text: "Coach " + st.name + ", " + fullName(st, st.team) + ". Wins " + st.stats.wins + ", losses " + st.stats.losses + ".", prompt: "Locker room. Choose what to do.", choices: cs };
   case "resume": st.page = st.live ? "pause" : g.conv === 0 ? "conv" : g.resume || "call"; return screen(st);
   case "quick": return { title: "Quick game", text: "Who will you play?", choices: [ch("Surprise me", function () { return newGame(st, pick(st, leagueKeys(st).filter(function (k) { return k !== st.team; }))); }), ch("Choose the other team", go(st, "opp"))], back: hub };
@@ -669,14 +708,14 @@ function screen(st) {
   case "call": return callScreen(st);
   case "conv": return { title: "Touchdown! Now what?", text: scoreText(st) + ".\nKick for 1 extra point, or try one more play for 2 points?", prompt: "Kick for 1, or go for 2?", choices: [ch("Kick the extra point", function () { return startKick(st, 33, true); }), ch("Go for two points with a run", function () { return twoTry(st, "inside"); }), ch("Go for two points with a pass", function () { return twoTry(st, "quick"); })], back: go(st, "pause") };
   case "live": return liveScreen(st);
-  case "half": g.resume = "half"; return { title: "Halftime", text: scoreText(st) + ".\n" + statText(st), prompt: "Halftime. Press 1 to start the second half.", choices: [ch("Start the second half", function () { delete g.resume; g.q = 3; g.clock = o.qlen * 60; g.to = [3, 3]; g.kick = g.opener; g.running = false; g.warned = false; any(st, "p_second"); return next(st); })], back: go(st, "pause") };
-  case "pause": return { title: "Paused", text: "The game is paused. " + (g && !(st.live && st.live.practice) ? scoreText(st) + ". " + clockText(g) + "." : ""), choices: st.live && st.live.practice ? [ch("Go on", go(st, "live")), ch(st.live.train ? "Leave this lesson" : "Leave practice", function () { st.page = st.live.train ? "camp" : "practice"; st.live = null; return view(st); })] :
+  case "half": g.resume = "half"; return { title: "Halftime", text: scoreText(st) + ".\n" + statText(st), prompt: "Halftime. Press 1 to start the second half.", choices: [ch("Start the second half", function () { delete g.resume; g.q = 3; g.clock = o.qlen * 60; g.to = [3, 3]; g.kick = g.opener; g.running = false; g.warned = false; any(st, "p_second"); return next(st); })].concat(o.squad ? [ch("Do the halftime show with the cheerleaders", function () { return startRoutine(st, "show", 4, true); })] : []), back: go(st, "pause") };
+  case "pause": return { title: "Paused", text: "The game is paused. " + (g && !(st.live && st.live.practice) ? scoreText(st) + ". " + clockText(g) + "." : ""), choices: st.live && st.live.practice ? [ch("Go on", go(st, "live")), ch(st.live.show ? "Leave the show" : st.live.train ? "Leave this lesson" : "Leave practice", function () { st.page = st.live.show ? "half" : st.live.train ? (isSquad(st.live.drill) ? "squad" : "camp") : "practice"; st.live = null; return view(st); })] :
     [ch("Go on with the game", function () { st.page = st.live ? "live" : g.conv === 0 ? "conv" : g.resume || "call"; return view(st); }), ch("Hear the game numbers", function () { return note(st, statText(st)); }), ch("Game settings", go(st, "opts")), ch("Go to the locker room. Your game is saved.", hub)], back: function () { st.page = st.live ? "live" : g && g.conv === 0 ? "conv" : g && g.resume || "call"; return view(st); } };
   case "final":
     var season = g.kind !== "quick"; return { title: "Final score", text: scoreText(st) + ".\n" + (g.score[0] > g.score[1] ? "You won!" : "You lost this one. Good try, coach.") + (season && st.season ? " " + st.season.note : "") + "\n" + statText(st), prompt: (g.score[0] > g.score[1] ? "You won! " : "You lost this one. Good try, coach. ") + (season && st.season ? st.season.note : ""), choices: [season ? ch("Go to the season page", go(st, "season")) : ch("Play again", go(st, "quick")), ch("Locker room", hub)], back: hub };
   case "season": return seasonScreen(st);
   case "table": var s = st.season, list = standings(st); return { title: "Standings", text: list.map(function (k, n) { return (n + 1) + ". " + fullName(st, k) + (k === s.team ? " (you)" : "") + ": " + s.rec[k][0] + " wins, " + s.rec[k][1] + " losses."; }).join("\n") + "\nThe top 8 teams go to the playoffs.", prompt: "Standings. You are number " + (list.indexOf(s.team) + 1) + " of 16.", choices: [ch("Back to the season", go(st, "season"))], back: go(st, "season") };
-  case "camp": case "lessonstart": case "question": case "nexttry": case "lessondone": return campScreen(st);
+  case "camp": case "squad": case "lessonstart": case "question": case "nexttry": case "lessondone": return campScreen(st);
   case "practice": st.inRow = 0; return { title: "Practice field", text: "What do you want to practice?", choices: DRILLS.map(function (d) { return ch(d[1], function () { return startDrill(st, d[0]); }); }), back: hub };
   case "drilldone": return { title: "Practice field", text: "Again?", choices: [ch("Again", function () { return startDrill(st, st.drill); }), ch("Practice something else", go(st, "practice")), ch("Locker room", hub)], back: go(st, "practice") };
   case "learn": return { title: "Learn the rules", text: "Choose something to learn.", choices: LEARN.map(function (l, n) { return ch(l[0], function () { st.page = "lesson"; st.pageNo = n; return view(st); }); }), back: hub };
@@ -703,13 +742,13 @@ function callScreen(st) {
 }
 function liveScreen(st) {
   var L = st.live, how = { run: "Get away from the tacklers! Tackler on the left: press Right. Tackler on the right: press Left. In front: press Up.", pass: "Listen for \"I'm open\", then throw there: Left, Up for the middle, or Right. Down throws the ball away.",
-    tackle: "Tackle the runner! Go toward the sound: Left, Up for the middle, or Right.", defend: "A pass is coming! Go toward the sound: Left, Up for the middle, or Right.", sack: "Your players rush the quarterback!", kick: "Press Space when the tone is in the middle, where it is highest." }[L.kind];
-  return { title: L.kind === "kick" ? "Kick!" : L.train ? "Training" : L.practice ? "Practice" : L.off === 0 ? "Run the play!" : "Stop them!", text: how, prompt: (st.seen || {})[L.kind] ? "" : how, live: true, kick: L.kind === "kick", choices: [], back: go(st, "pause") };
+    tackle: "Tackle the runner! Go toward the sound: Left, Up for the middle, or Right.", defend: "A pass is coming! Go toward the sound: Left, Up for the middle, or Right.", sack: "Your players rush the quarterback!", cheer: "Listen to the moves, and then do them in the same order. Left arrow, Right arrow, Up to jump, and Down to clap.", kick: "Press Space when the tone is in the middle, where it is highest." }[L.kind];
+  return { title: L.kind === "kick" ? "Kick!" : L.show ? "Halftime show" : L.train ? "Training" : L.practice ? "Practice" : L.off === 0 ? "Run the play!" : "Stop them!", text: how, prompt: (st.seen || {})[L.kind] ? "" : how, live: true, kick: L.kind === "kick", choices: [], back: go(st, "pause") };
 }
 function optsScreen(st) {
   var o = st.opts, set = function (k, vals) { return function () { o[k] = vals[(vals.indexOf(o[k]) + 1) % vals.length]; st.note = "Changed."; return view(st); }; };
   var A = [["Pace: " + { relaxed: "Relaxed. The game waits for you.", normal: "Normal.", fast: "Fast." }[o.pace], set("pace", ["relaxed", "normal", "fast"])], ["Level: " + ["", "Rookie.", "Pro.", "Legend."][o.level], set("level", [1, 2, 3])], ["Style: " + (o.style === "play" ? "Play it yourself." : "Coach only. You call the plays, and your players do the rest."), set("style", ["play", "coach"])],
-    ["Length of each quarter: " + o.qlen + " minutes. This starts with the next quarter.", set("qlen", [2, 4, 6, 8])], ["Commentators: " + (o.chatter === "full" ? "Full talk." : "Short. Just the facts."), set("chatter", ["full", "short"])], ["A teammate shouts the direction: " + (o.spotter ? "Yes." : "No. Listen for the footsteps."), set("spotter", [true, false])]];
+    ["Length of each quarter: " + o.qlen + " minutes. This starts with the next quarter.", set("qlen", [2, 4, 6, 8])], ["Commentators: " + (o.chatter === "full" ? "Full talk." : "Short. Just the facts."), set("chatter", ["full", "short"])], ["A teammate shouts the direction: " + (o.spotter ? "Yes." : "No. Listen for the footsteps."), set("spotter", [true, false])], ["Cheerleaders: " + (o.squad ? "Yes." : "No."), set("squad", [true, false])]];
   var back = go(st, st.game && !st.game.done ? "pause" : "hub");
   return { title: "Game settings", text: A.map(function (a) { return a[0]; }).join("\n") + "\nChoose a line to change it.", prompt: "Game settings. Choose a line to change it.", choices: A.map(function (a) { return ch(a[0], a[1]); }).concat([ch("Done", back)]), back: back };
 }
@@ -730,7 +769,7 @@ function rankOf(st) { var w = st.stats.wins; return st.stats.titles ? "Champion 
 function journal(st) {
   var s = st.stats;
   return ["Coach " + st.name + ", " + rankOf(st) + (st.team ? ", " + fullName(st, st.team) : "") + ".", "Games: " + s.games + ". Wins: " + s.wins + ". Losses: " + s.losses + ". Wins in a row: " + s.streak + ".", "Points: " + s.points + ". Most points in a game: " + s.best + ". Touchdowns: " + s.tds + ".",
-    "Longest run: " + s.longRun + " yards. Longest pass: " + s.longPass + " yards. Longest field goal: " + s.longKick + " yards.", "Interceptions: " + s.ints + ". Sacks: " + s.sacks + ".", "Seasons: " + s.seasons + ". Sona Bowl titles: " + s.titles + ".", "Training camp: " + campCount(st).passed + " of 10 lessons passed, " + campCount(st).stars + " of 30 stars.",
+    "Longest run: " + s.longRun + " yards. Longest pass: " + s.longPass + " yards. Longest field goal: " + s.longKick + " yards.", "Interceptions: " + s.ints + ". Sacks: " + s.sacks + ".", "Seasons: " + s.seasons + ". Sona Bowl titles: " + s.titles + ".", "Training camp: " + campCount(st).passed + " of 10 lessons passed, " + campCount(st).stars + " of 30 stars. Cheer training: " + campCount(st, SQUAD).passed + " of 5 lessons passed, " + campCount(st, SQUAD).stars + " of 15 stars.",
     "Badges, " + st.badges.length + " of " + Object.keys(BADGES).length + ":"].concat(Object.keys(BADGES).map(function (b) { return (st.badges.indexOf(b) >= 0 ? "Earned: " : "Not yet: ") + BADGES[b] + "."; })).join("\n");
 }
 
@@ -743,14 +782,27 @@ function fieldOps(st, W, H) {
   if (!pr) {
     T("#ffffff", 8, top * 0.62, big, NICKS[nickKey(st, g.t[0])] + " " + g.score[0], "left"); T("#ffffff", W - 8, top * 0.62, big, g.score[1] + " " + NICKS[nickKey(st, g.t[1])], "right");
     T("#ffe066", W / 2, top * 0.62, big * 0.9, g.q > 4 ? "OT" : "Q" + g.q + "  " + Math.floor(g.clock / 60) + ":" + ("0" + Math.floor(g.clock % 60)).slice(-2));
-  } else T("#ffe066", W / 2, top * 0.62, big, L && L.train ? "Training camp" : "Practice field");
+  } else T("#ffe066", W / 2, top * 0.62, big, L && L.show ? "Halftime show" : L && L.kind === "cheer" ? "Cheer training" : L && L.train ? "Training camp" : "Practice field");
   for (i = 0; i < 10; i++) R(i % 2 ? "#2e8b3d" : "#277a35", x(i * 10), top, x(10) - x(0) + 1, fh);
   R(me.c1, 0, top, e, fh); R(op.c1, W - e, top, e, fh);
   for (i = 0; i <= 10; i++) { R("#ffffff", x(i * 10) - 1, top, 2, fh); if (i > 0 && i < 10) { T("#ffffff", x(i * 10), top + fh * 0.2, big * 0.7, String(i > 5 ? 100 - i * 10 : i * 10)); } }
-  var ball = pr ? 50 : g.poss === 0 ? g.ball : 100 - g.ball, dir = pr || (L ? L.off === 0 : g.poss === 0) ? 1 : -1, mid = top + fh * 0.6;
+  var ball = pr ? 50 : g.poss === 0 ? g.ball : 100 - g.ball, dir = pr || (L ? L.off === 0 : g.poss === 0) ? 1 : -1, mid = top + fh * (st.opts.squad && !pr && !(L && st.page === "live") ? 0.5 : 0.6);
   if (!pr && g.first < 100) R("#ffd400", x(g.poss === 0 ? g.first : 100 - g.first) - 2, top, 4, fh);
   if (!pr) R("#4aa3ff", x(ball) - 1.5, top, 3, fh);
   var live = L && st.page === "live", at = x(clamp(ball + dir * (live && L.kind !== "pass" ? Math.max(0, L.yds || 0) : 0), 0, 100)), r = Math.max(5, H * 0.028);
+  // A cheerleader, with pompoms where the arms are: l, r, m (up), d (a clap), or down at the sides.
+  var leader = function (cx, foot, s, pose, k) {
+    var up = pose === "m" ? s * 0.18 : 0, y0 = foot - s - up, skin = ["#f2c9a1", "#8d5524", "#c68642"][k % 3], p = { l: [-0.42, 0.22, -0.3, 0.42], r: [0.42, 0.22, 0.3, 0.42], m: [-0.3, -0.08, 0.3, -0.08], d: [-0.07, 0.3, 0.07, 0.3] }[pose] || [-0.27, 0.6, 0.27, 0.6];
+    R(skin, cx - s * 0.1, y0 + s * 0.7, s * 0.07, s * 0.3); R(skin, cx + s * 0.03, y0 + s * 0.7, s * 0.07, s * 0.3);
+    R(me.c1, cx - s * 0.12, y0 + s * 0.27, s * 0.24, s * 0.28); R(me.c2, cx - s * 0.17, y0 + s * 0.53, s * 0.34, s * 0.2); C(skin, cx, y0 + s * 0.14, s * 0.12, "#3b2410");
+    C(me.c2, cx + p[0] * s, y0 + p[1] * s, s * 0.12, me.c1); C(me.c2, cx + p[2] * s, y0 + p[3] * s, s * 0.12, me.c1);
+  };
+  if (L && L.kind === "cheer" && st.page === "live") {
+    for (i = 0; i < 5; i++) leader(W * (0.18 + i * 0.16), H - big * 2.1, fh * 0.58, L.now, i);
+    if (L.msg) { R("#000000", 0, H - big * 1.7, W, big * 1.7); T("#ffffff", W / 2, H - big * 0.5, big, L.msg); }
+    return ops;
+  }
+  if (st.opts.squad && !pr && !(L && st.page === "live")) for (i = 0; i < 6; i++) leader(W * (0.3 + i * 0.08), H - 3, fh * 0.2, st.pom ? "m" : "", i);
   var off = dir > 0 ? me : op, dee = dir > 0 ? op : me;
   if (!live) for (i = -2; i <= 2; i++) { C(off.c1, at - dir * r * 2, mid + i * r * 2.6, r, off.c2); C(dee.c1, at + dir * r * 2, mid + i * r * 2.6, r, dee.c2); }
   C("#8b4513", at, mid, r * 0.75, "#ffffff");
@@ -768,6 +820,7 @@ function fieldOps(st, W, H) {
 function robotKey(st, skill) {
   var L = st.live, ok = rnd(st) < skill, s, i;
   if (L.kind === "kick") return Math.abs(L.x) < (ok ? 0.12 : 1.1) ? "kick" : null;
+  if (L.kind === "cheer") { if (L.phase !== "do" || L.t - L.at < 0.2) return null; s = ok ? L.seq[L.i] : L.seq[L.i] === "l" ? "r" : "l"; return { l: "left", r: "right", m: "up", d: "down" }[s]; }
   if (L.kind === "pass") { if (L.robotAt === L.i || !L.i) return null; L.robotAt = L.i; for (i = 0; i < 3; i++) { s = L.said[SIDES[i]]; if (s && s.open && L.t - s.at < 0.3 && ok) return ["left", "up", "right"][i]; } return skill < 1 && rnd(st) < 0.03 ? "down" : null; }
   if (L.phase !== "threat" || L.t - L.at < 0.6) return null;
   s = L.kind === "run" ? { l: "right", r: "left", m: "up" }[L.side] : { l: "left", r: "right", m: "up" }[L.side];
