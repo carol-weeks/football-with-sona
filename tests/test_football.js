@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Robot coaches play whole games, seasons and drills: node tests/test_football.js [games]
+// Copyright (C) 2026 Carol and Josh (jhdrummer3).
+"use strict";
+const fs = require("fs"), path = require("path"), W = path.join(__dirname, "..", "www");
+(0, eval)(["lines.js", "world.js", "football.js"].map(f => fs.readFileSync(path.join(W, f), "utf8").replace(/^"use strict";$/m, "")).join("\n;\n"));
+const ok = (c, m) => { if (!c) throw new Error(m); };
+const heard = {}; let screens = 0;
+function look(scr) {
+  screens++;
+  ok(scr && scr.title && typeof scr.text === "string" && !/undefined|NaN|null/.test(scr.title + scr.text + scr.choices.map(c => c.label).join()), "bad text: " + JSON.stringify(scr));
+  ok(scr.live || scr.choices.length || scr.input, "a dead end: " + scr.title); ok(scr.choices.length <= 10, "too many choices on " + scr.title);
+  for (const t of scr.talk) { if (t.v) { ok(LINES[t.v], "no line " + t.v); heard[t.v] = 1; } else ok(t.s, "talk"); }
+  return scr;
+}
+function sane(g) { ok(g.ball >= 1 && g.ball <= 99 && g.down >= 1 && g.down <= 4 && g.first > g.ball && g.first <= 100 && g.clock >= 0 && g.score[0] >= 0 && g.score.every(Number.isInteger) && Number.isInteger(g.ball), "bad game: " + JSON.stringify(g)); }
+function runLive(st, skill) {
+  let n = 0, out;
+  while (st.page === "live") {
+    ok(n++ < 4000, "a play that never ends: " + JSON.stringify(st.live));
+    fieldOps(st, 800, 300).forEach(o => o[2].forEach(v => ok(Number.isFinite(v), "drawing " + JSON.stringify(o))));
+    const k = robotKey(st, skill); out = k ? liveKey(st, k) : liveTick(st, 0.1);
+    out.msgs.forEach(m => { if (m.voice) { ok(LINES[m.voice], "voice " + m.voice); heard[m.voice] = 1; } });
+    ok(out.finished === (st.page !== "live"), "finished flag");
+    if (n === 7 && st.page === "live") { const j = JSON.parse(JSON.stringify(st)); fixState(j); ok(j.page === "pause", "a saved play comes back paused"); }
+  }
+  return look(out.screen);
+}
+function playGame(st, scr, skill) {
+  let n = 0;
+  while (st.page !== "final") {
+    ok(n++ < 900, "a game that never ends");
+    if (st.game && st.page === "call") sane(st.game);
+    if (n % 40 === 0) { const j = JSON.stringify(st); ok(JSON.stringify(fixState(JSON.parse(j))) === j || st.page === "live", "saving"); for (const k of ["s", "d", "t"]) { const r = gameKey(st, k); if (r) ok(r.talk.length && r.talk.every(x => LINES[x.v]) && r.text, "key " + k); } look(view(st)); }
+    if (st.page === "live") { scr = runLive(st, skill); continue; }
+    if (st.page !== "call") { scr = look(scr.choices[st.page === "conv" && st.game.score[0] % 3 === 0 ? 1 + ri(st, 0, 1) : 0].go()); continue; }
+    const g = st.game; let c;
+    if (g.poss === 0) {
+      const need = g.first - g.ball, d = 117 - g.ball;
+      if (g.down === 4 && !(g.q >= 4 && g.score[0] < g.score[1] && g.clock < 150)) c = d <= 48 ? 7 : need <= 1 && g.ball > 45 ? 6 : 8;
+      else c = need > 7 ? ri(st, 2, 4) : ri(st, 0, 5);
+      if (rnd(st) < 0.01) c = 9;
+    } else c = ri(st, 0, rnd(st) < 0.03 ? 5 : 4);
+    scr = look(scr.choices[c].go());
+  }
+  ok(st.game.score[0] !== st.game.score[1], "no ties"); return scr;
+}
+function fresh(seed, team) { const st = newState(seed); view(st).input.go("Casey"); st.team = team || pick(st, TEAMS).k; st.page = "hub"; return st; }
+const many = parseInt(process.argv[2], 10) || 60;
+for (const [name, set, skill] of [["Rookie", { level: 1 }, 0.75], ["Pro, good player", { level: 2 }, 0.95], ["Pro, average player", { level: 2 }, 0.75], ["Rookie, beginner", {}, 0.5], ["Relaxed, perfect", { level: 2, pace: "relaxed" }, 1], ["Legend, good player", { level: 3, pace: "fast" }, 0.95], ["Coach only", { level: 2, style: "coach", chatter: "short" }, 1], ["Short quarters", { qlen: 2, spotter: false }, 0.8]]) {
+  let w = 0, a = 0, b = 0, ot = 0, plays = [0, 0, 0, 0], fin = { run: 0, pass: 0, orun: 0, opass: 0, to: 0 }, pl = 0;
+  for (let i = 0; i < many; i++) {
+    const st = fresh(i * 7919 + 13); Object.assign(st.opts, set); let scr = look(newGame(st, pick(st, leagueKeys(st).filter(k => k !== st.team)))); scr = playGame(st, scr, skill);
+    const g = st.game; w += g.score[0] > g.score[1]; a += g.score[0]; b += g.score[1]; ot += !!g.ot; fin.run += g.stat[0].run; fin.pass += g.stat[0].pass; fin.orun += g.stat[1].run; fin.opass += g.stat[1].pass; fin.to += g.stat[0].turn + g.stat[1].turn;
+  }
+  const f = x => Math.round(x / many); console.log(name + ": wins " + f(w * 100) + "%, score " + f(a) + " to " + f(b) + ", overtime " + ot + ", yards " + f(fin.run) + " run " + f(fin.pass) + " pass, them " + f(fin.orun) + " run " + f(fin.opass) + " pass, turnovers " + (fin.to / many).toFixed(1));
+}
+// Seasons, with a team of our own.
+let champs = 0, po = 0;
+for (let i = 0; i < 12; i++) {
+  const st = newState(i + 500); let scr = view(st).input.go("Casey"); ok(scr.title === "Choose your team", "team page");
+  if (i % 2) { scr = look(scr.choices[9].go()); scr = look(scr.input.go("Tulsa")); scr = look(scr.choices[8].go()); scr = look(scr.choices[i % 8].go()); scr = look(scr.choices[1].go()); scr = look(scr.choices[1].go()); ok(st.team === "own" && st.badges.includes("own"), "own team"); }
+  else { scr = look(scr.choices[8].go()); scr = look(scr.choices[2].go()); }
+  ok(st.page === "hub", "locker room"); st.opts.qlen = 2; st.opts.level = 1; scr = look(scr.choices[1].go()); let games = 0;
+  ok(new Set(st.season.weeks.map(w => w.find(m => m.includes(st.team)).find(k => k !== st.team))).size === 8, "eight different teams");
+  while (!st.season.over) { scr = look(scr.choices[0].go()); scr = playGame(st, scr, 0.95); games++; ok(games < 12, "season length"); scr = look(scr.choices[0].go()); ok(st.page === "season", "season page"); look(scr.choices[1].go()); scr = look(view(Object.assign(st, { page: "season" }))); }
+  champs += st.stats.titles; po += games > 8; look(view(Object.assign(st, { page: "records" })));
+}
+console.log("Seasons: 12 played, playoffs " + po + ", titles " + champs);
+// Practice, lessons, settings, pausing.
+{ const st = fresh(5); let scr = look(view(st));
+  for (const l of [3, 4]) { st.page = "hub"; scr = look(look(view(st)).choices[l].go()); for (let i = 0; i < scr.choices.length; i++) { st.page = l === 3 ? "learn" : "sounds"; look(view(st).choices[i].go()); } }
+  for (let d = 0; d < 5; d++) for (let i = 0; i < 25; i++) { st.page = "practice"; look(view(st).choices[d].go()); scr = runLive(st, 0.9); ok(st.page === "drilldone", "drill " + d); }
+  st.page = "opts"; for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) look(view(st).choices[i].go());
+  look(newGame(st, "owls" === st.team ? "moose" : "owls")); look(view(st).back()); ok(st.page === "pause", "pause"); look(view(st).choices[0].go()); ok(st.page === "toss", "back to the toss"); look(view(st).choices[0].go()); look(view(st).back()); look(view(st).choices[3].go()); ok(st.page === "hub", "hub"); look(view(st).choices[0].go()); ok(["call"].includes(st.page), "the game goes on"); }
+{ // Rare things: a kick that is too long, a big lead, overtime by hand, the declined penalty.
+  const st = fresh(77, "owls"); st.opts.style = "coach"; const go2 = (f, n) => { for (let i = 0; i < n; i++) { look(newGame(st, "moose")); look(toss(st, "heads")); f(st.game, i); } };
+  go2(g => { g.poss = 0; g.ball = 40; g.first = 50; g.score = [24, 0]; look(startKick(st, 77, false)); }, 3); go2(g => { g.poss = 0; g.ball = 85; g.first = 95; g.score = [24, 0]; look(startKick(st, 30, false)); }, 30);
+  go2(g => { g.poss = 0; g.ball = 40; g.first = 50; g.down = 1; look(settle(st, { kind: "run", off: 0, play: "inside", yds: -2, e: 0 })); sane(g); }, 90);
+  go2(g => { g.q = 5; g.clock = 0; g.ot = { had: [false, false], sudden: false, started: true }; const r = gameKey(st, "t"); r.talk.forEach(t => heard[t.v] = 1); }, 1); }
+const all = Object.keys(LINES), never = Object.keys(GROUPS).filter(g => !GROUPS[g].some((_, i) => heard[g + "_" + (i + 1)]));
+ok(!never.length, "never heard: " + never.join(" "));
+console.log("OK: " + screens + " screens, " + Object.keys(heard).length + " of " + all.length + " lines heard");

@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Tests the phone, Windows and web app on a hidden display: electron tests/web_smoke.js (SF_URL tests a web address).
+// Copyright (C) 2026 Carol and Josh (jhdrummer3).
+const { app, BrowserWindow } = require("electron");
+const fs = require("fs"), os = require("os"), path = require("path");
+app.commandLine.appendSwitch("mute-audio");
+app.setPath("userData", fs.mkdtempSync(path.join(os.tmpdir(), "sf-")));
+const HELPERS = `
+  const tick = ms => new Promise(r => setTimeout(r, ms));
+  const btns = () => [...document.querySelectorAll("#main button")];
+  const go = t => { const b = btns().find(b => b.textContent.includes(t)); if (!b) throw new Error("no button " + t + " on " + document.title + ": " + btns().map(b => b.textContent).join(" | ")); b.click(); };
+  const key = k => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+  const ok = (c, m) => { if (!c) throw new Error(m); };
+  const said = []; window.speechSynthesis.speak = u => said.push(u.text); window.speechSynthesis.cancel = () => {};
+  const until = async (f, m, ms) => { const t = Date.now(); while (!f()) { if (Date.now() - t > (ms || 25000)) throw new Error("waited too long: " + m); await tick(50); } };
+`;
+app.whenReady().then(async () => {
+  const win = new BrowserWindow({ width: 420, height: 900, show: false, webPreferences: { autoplayPolicy: "no-user-gesture-required", backgroundThrottling: false } });
+  const errors = [];
+  win.webContents.on("console-message", (e, level, message) => { const m = e.message || message, l = e.level !== undefined ? e.level : level; if (l === "error" || l === 3 || l === "warning" || l === 2) errors.push(m); });
+  const shot = async n => { if (process.env.SF_SHOTS) fs.writeFileSync(path.join(process.env.SF_SHOTS, n + ".png"), (await win.webContents.capturePage()).toPNG()); };
+  const run = code => win.webContents.executeJavaScript("(async () => { " + HELPERS + code + " })()");
+  let out;
+  try {
+    if (process.env.SF_URL) await win.loadURL(process.env.SF_URL); else await win.loadFile(path.join(__dirname, "..", "www", "index.html"));
+    await run(`
+      go("New profile"); const ins = document.querySelectorAll("#main input"); ins[0].value = "Sam"; ins[1].value = ins[2].value = "pw1"; go("Make my profile"); await tick(300);
+      await until(() => document.activeElement.id === "answer", "the name box");
+      const nm = document.getElementById("answer"); nm.value = "Casey"; nm.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      ok(st.page === "teams", "choose a team"); key("1"); ok(st.team === "anchors" && st.page === "hub", "the anchors");
+      const b = await loadSound("voices/c_big_1"); ok(b && b.duration > 0.4 && b.numberOfChannels === 2, "a recorded voice loads"); ok((await loadSound("sfx/crowd")).duration > 20, "the crowd loads");
+      ok(talk && talk.list, "the announcer is talking"); await until(() => !talk, "the talk ends"); ok(document.activeElement.tagName === "BUTTON", "then a button has the focus");
+      key("1"); key("1"); ok(st.page === "toss" && document.querySelector("canvas"), "the coin toss, with the field"); key("Enter"); ok(!talk && said[said.length - 1].includes("Heads or tails"), "Enter skips the voices");
+      key("1"); ok(st.game.kick < 0, "the kickoff");
+      // One real play, with the real clock.
+      st.game.poss = 0; st.game.down = 1; st.game.running = false; st.seed = 5; let n = 0; while (st.page !== "live" && n++ < 5) { showScreen(st.page === "call" ? callOffense(st, "inside") : view(st)); }
+      ok(st.page === "live" && document.querySelectorAll(".pad").length === 3, "the big buttons"); ok(document.activeElement.className === "padbox", "the play has the focus");
+      if (talk) await until(() => !talk, "the quarterback calls"); await until(() => st.page !== "live" || st.live.phase === "threat", "a tackler comes"); if (st.page === "live") drawField(); return 1;`);
+    await shot("play");
+    await run(`
+      const sideKey = { l: "ArrowRight", r: "ArrowLeft", m: "ArrowUp" };
+      if (st.page === "live") { const i = st.live.i; key(sideKey[st.live.side]); ok(st.page !== "live" || st.live.i === i + 1, "got away with the arrow key"); }
+      if (st.page === "live") { key("Escape"); ok(st.page === "pause", "Escape pauses"); key("1"); ok(st.page === "live", "go on"); }
+      return 1;`);
+    // The rest of the game, as fast as it can go.
+    out = await run(`
+      window.noLiveTimer = true; let g = 0; stopLive(); S.voices = false; S.sounds = false;
+      while (st.page !== "final" && g++ < 60000) {
+        if (st.page === "live") { const k = robotKey(st, 0.9); if (!k) { liveOut(liveTick(st, 0.1)); continue; } if (g % 2) key({ left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown", kick: " " }[k]); else document.querySelector(".pad." + (k === "kick" ? "whole" : k)).click(); continue; }
+        if (st.page === "call") { key("s"); key("d"); key("t"); key(st.game.poss ? "1" : st.game.down === 4 ? (st.game.ball > 65 ? "8" : "9") : String(1 + g % 5)); } else key("1");
+        if (g % 200 === 0) await tick(1);
+      }
+      ok(st.page === "final" && /You won|You lost/.test(shown.text), "the game finished"); S.voices = S.sounds = true;
+      ok(JSON.parse(localStorage.getItem("sonafootball")).users.Sam.game.stats.games === 1, "saved");
+      const end = scoreText(st); for (const t of ["Records", "Sign In", "Settings", "About"]) { btns().find(b => b.textContent === t).click(); }
+      btns().find(b => b.textContent === "Play").click(); key("1"); ok(pageId === "game", "back in the game");
+      ok(document.documentElement.scrollWidth <= innerWidth + 1, "nothing is wider than the phone");
+      return "OK web: a whole game by keys and big buttons, " + end + ", " + said.length + " things read aloud";`);
+  } catch (e) { out = "FAILED " + e.message; }
+  await shot("end"); console.log(out);
+  if (errors.length) console.log("CONSOLE: " + errors.slice(0, 5).join(" | "));
+  app.exit(/^OK/.test(out) && !errors.length ? 0 : 1);
+});

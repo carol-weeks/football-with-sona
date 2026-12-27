@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Sona Football: every line that is spoken by a recorded voice. The words shown on the screen
+// come from here too, so the screen and the voices always say the same thing.
+// art/build_voices.py records them into www/voices/<id>.flac.
+// The first letter of an id is the speaker: p play-by-play, c color commentator, r referee,
+// s score announcer, q players on the field.
+// Copyright (C) 2026 Carol and Josh (jhdrummer3).
+"use strict";
+var CAST = {
+  p: "Buzz Harlan, play-by-play", c: "Tess Morgan, commentator", r: "Referee", s: "Big Earl, score announcer", q: "Players"
+};
+// Every name a team can have. The first 16 are the league; the rest are for teams you make yourself.
+var NICKS = {
+  anchors: "Anchors", thunderbolts: "Thunderbolts", lumberjacks: "Lumberjacks", rattlers: "Rattlers", polarbears: "Polar Bears", barracudas: "Barracudas", hammers: "Hammers", tornadoes: "Tornadoes",
+  owls: "Owls", moose: "Moose", bison: "Bison", cougars: "Cougars", gators: "Gators", scorpions: "Scorpions", comets: "Comets", knights: "Knights",
+  dragons: "Dragons", tigers: "Tigers", wildcats: "Wildcats", wolves: "Wolves", sharks: "Sharks", hawks: "Hawks", rockets: "Rockets", pirates: "Pirates",
+  wizards: "Wizards", unicorns: "Unicorns", firebirds: "Firebirds", bulldogs: "Bulldogs", shootingstars: "Shooting Stars", monarchs: "Monarchs"
+};
+var ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+var TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+function words(n) { return n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? "-" + ONES[n % 10] : ""); }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+var ORD = ["", "First", "Second", "Third", "Fourth"], QUARTERS = ["", "first quarter", "second quarter", "third quarter", "fourth quarter"];
+
+// Groups of lines: one is chosen each time, so the talk stays fresh.
+var GROUPS = {
+  // ---- Buzz Harlan calls the plays
+  p_hello: ["Hello, everybody, and welcome to Sona Football!", "Good afternoon, football fans! Welcome to Sona Football!", "It is game day, and you are in the right place! Welcome to Sona Football!"],
+  p_playoff: ["Welcome to the playoffs! Win, and you play again. Lose, and you go home!"],
+  p_bowl: ["This is it! The biggest game of the year! Welcome to the Sona Bowl!"],
+  p_kickoff: ["Here comes the kickoff. It's high, and it's deep.", "The kick is away!", "And we are ready for the kickoff. There it goes!"],
+  p_touchback: ["Into the end zone for a touchback.", "Nobody touches it. That's a touchback."],
+  p_return: ["He catches it, and he brings it out.", "Here comes the return!", "He finds a little room on the return."],
+  p_bigreturn: ["Look at this return! He is flying down the sideline!"],
+  p_punt: ["The punt is away. It's a high spiral.", "Oh, what a booming punt!", "They send in the punter, and he gets it off."],
+  p_runstuff: ["Stuffed at the line!", "Nowhere to go!", "He runs right into a pile.", "The defense was waiting for that one."],
+  p_runloss: ["Dropped in the backfield!", "They got to him before he could get started!", "Oh, he's hit behind the line!"],
+  p_runmid: ["Good hard running.", "He lowers his shoulder and drives ahead.", "Nice blocking up front.", "He squeezes through and falls forward."],
+  p_runbig: ["He's got running room!", "Look at him go!", "He breaks a tackle, and he's loose!", "Oh, what a run!"],
+  p_passshort: ["Quick throw, and it's caught.", "Complete, and he's brought down right away.", "Nice, easy throw and catch."],
+  p_passmid: ["Caught over the middle!", "That's a strike, right on the money!", "Good throw, and a good catch!"],
+  p_passbig: ["Deep ball! He's got it! What a throw!", "He was wide open, and he made the catch!", "Oh, my! What a catch!"],
+  p_incomplete: ["Incomplete.", "Off his fingertips!", "Overthrown, and out of bounds.", "Oh, he dropped it! He had it in his hands!"],
+  p_broken: ["Knocked down! Great defense!", "Batted away at the last second!"],
+  p_away: ["He throws it away. That's a smart play."],
+  p_sack: ["He's going down! It's a sack!", "The pocket falls apart, and he's buried!", "Sacked! They got him!"],
+  p_int: ["Intercepted! Oh, what a play!", "It's picked off! The defense has the ball!"],
+  p_fumble: ["Fumble! The ball is loose! And the defense has it!", "Oh, he lost the football! The defense jumps on it!"],
+  p_snap: ["The snap. The hold. The kick is up!", "Here's the snap, and the kick is on the way!"],
+  p_good: ["It's good! Right down the middle!", "It sneaks through! It's good!", "And it's good!"],
+  p_left: ["No good! It's wide to the left!"],
+  p_right: ["No good! It's wide to the right!"],
+  p_shortkick: ["No good! It falls short!"],
+  p_xpgood: ["The extra point is good.", "And the extra point goes right through."],
+  p_xpbad: ["Oh, no! He missed the extra point!"],
+  p_two: ["They're going for two!"],
+  p_twogood: ["They got it! Two big points!"],
+  p_twobad: ["Stopped short! No extra points this time."],
+  p_tdrun: ["He's at the ten! The five! He's in there!", "He's going all the way! Nobody will catch him!", "He dives for the goal line, and he's in!"],
+  p_tdpass: ["It's caught in the end zone!", "He's got it, and he takes it all the way!", "What a throw! He catches it, and he scores!"],
+  p_tddef: ["He's got nothing but green grass in front of him! He takes it all the way back!"],
+  p_safety: ["He's tackled in the end zone! That's a safety!"],
+  p_downs: ["They don't get it! The defense holds!", "Stopped! They turn the ball over on downs!"],
+  p_first: ["That's enough for a first down!", "Move the chains! First down!", "And that is a first down."],
+  p_fourth: ["Fourth down. This is a big decision."],
+  p_redzone: ["They are knocking on the door now."],
+  p_flag: ["Wait a minute. There's a flag on the play.", "We have a flag down on the field."],
+  p_half: ["And that's halftime. Take a breath, everybody."],
+  p_second: ["Welcome back. The second half is under way."],
+  p_final: ["And that's the ball game!", "It's all over!"],
+  p_ot: ["Hold on to your hats! We are going to overtime!"],
+  p_champs: ["They are the champions! What a season! What a team!"],
+  p_bye: ["Thanks for joining us. So long, everybody!", "Until next time, this is Buzz Harlan. So long!"],
+  p_timeout: ["They want to stop the clock and talk it over."],
+  p_goforit: ["They're going to go for it!"],
+  // ---- Tess Morgan adds her thoughts
+  c_hello: ["Thanks, Buzz. I can't wait for this one. Both teams look ready to play.", "Hi, Buzz. Listen to this crowd! They have been singing since breakfast.", "I love a day like this, Buzz. Fresh grass, fresh paint, and two good teams."],
+  c_goodrun: ["The big folks up front did their job on that one.", "That runner has legs like tree trunks.", "You can feel the confidence growing in that huddle."],
+  c_stuff: ["The defense read that play like an open book.", "You have to mix it up. The defense knew what was coming."],
+  c_goodpass: ["That ball was thrown before the receiver even turned around. Beautiful.", "Great timing. You only get that with a lot of practice.", "That's how you find the soft spot in the defense."],
+  c_big: ["Somebody check the grass, Buzz. I think it's on fire!", "Oh, that will be on every highlight show tonight!", "I spilled my hot chocolate on that one, Buzz!"],
+  c_incomplete: ["He'll want that one back.", "Good idea. It just didn't work out.", "Shake it off, and go again."],
+  c_sack: ["You can't hold the ball that long, Buzz.", "That's going to hurt in the morning!"],
+  c_turnover: ["Oh, that changes everything!", "You have to take care of the football. That one hurts.", "The whole stadium just gasped, Buzz."],
+  c_td: ["That is how you finish a drive!", "Listen to this place! They're shaking the building!", "Pure joy, Buzz. That's what this game is all about."],
+  c_kickgood: ["Cool as a cucumber.", "Three points may not sound like much, but they add up."],
+  c_kickbad: ["Kickers have the loneliest job in football.", "Oh, you could hear the whole crowd groan."],
+  c_punt: ["Sometimes the smart play is to give it back and trust your defense."],
+  c_close: ["Neither one of these teams is going to give up, Buzz.", "I'm on the edge of my seat!"],
+  c_ahead: ["The team in front can breathe a little easier now."],
+  c_hold: ["What a stand by that defense! That's all heart.", "Give that defense a big round of applause."],
+  c_flag: ["Oh, that's a costly mistake."],
+  c_half: ["Both coaches have a lot to talk about in the locker room."],
+  c_final: ["What a game, Buzz. Shake hands, everybody. That's good football."],
+  // ---- The referee
+  r_toss: ["Captains, welcome to the coin toss. Coach, please call it: heads, or tails?"],
+  r_heads: ["It is heads."], r_tails: ["It is tails."],
+  r_wontoss: ["You have won the toss."], r_losttoss: ["You have lost the toss."],
+  r_first: ["First down!"], r_td: ["Touchdown!"], r_good: ["It goes through. The kick is good!"], r_nogood: ["The kick is no good."],
+  r_twogood: ["The two-point try is good."], r_twobad: ["The two-point try is no good."], r_safety: ["Safety! Two points."],
+  r_warning: ["Two-minute warning."], r_endq1: ["That is the end of the first quarter."], r_endhalf: ["That is the end of the first half."], r_endq3: ["That is the end of the third quarter."], r_endgame: ["That is the end of the game."],
+  r_ot: ["We will play overtime. Each team gets one chance with the ball. If it is still tied after that, the next score wins."],
+  r_falsestart: ["False start, offense. Five-yard penalty. Repeat the down."],
+  r_offside: ["Offside, defense. Five-yard penalty. Repeat the down."],
+  r_holding: ["Holding, offense. Ten-yard penalty. Repeat the down."],
+  r_interference: ["Pass interference, defense. Fifteen-yard penalty. Automatic first down."],
+  r_facemask: ["Face mask, defense. Fifteen-yard penalty. Automatic first down."],
+  r_decline: ["The penalty is declined. The play stands."],
+  // ---- Big Earl gives the score
+  s_score: ["The score."], s_final: ["The final score."], s_tied: ["The game is tied."], s_ot: ["Overtime."], s_zero: ["No time left on the clock."],
+  s_welcome: ["Ladies and gentlemen, please welcome your teams!"],
+  // ---- Players. _l is the left ear, _m the middle, _r the right ear.
+  q_hut: ["Down! Set! Hut!", "Blue forty-two! Blue forty-two! Set! Hut, hut!", "Ready! Set! Hike!"],
+  q_opphut: ["Set! Green eighty! Green eighty! Hut!", "Easy! Easy! Set! Go!"],
+  q_open_l: ["I'm open! Throw it!", "Over here! I'm open!"], q_open_m: ["I'm open! Throw it!", "Over here! I'm open!"], q_open_r: ["I'm open! Throw it!", "Over here! I'm open!"],
+  q_cov_l: ["I'm covered!", "No, no! Covered!"], q_cov_m: ["I'm covered!", "No, no! Covered!"], q_cov_r: ["I'm covered!", "No, no! Covered!"],
+  q_spot_l: ["On your left!"], q_spot_m: ["Right in front!"], q_spot_r: ["On your right!"],
+  q_run_l: ["He's going left!"], q_run_m: ["Up the middle!"], q_run_r: ["He's going right!"],
+  q_ball_l: ["Ball! Left side!"], q_ball_m: ["Ball! In the middle!"], q_ball_r: ["Ball! Right side!"]
+};
+var LINES = {};
+(function () {
+  var g, k, i, d, n;
+  for (g in GROUPS) GROUPS[g].forEach(function (t, j) { LINES[g + "_" + (j + 1)] = t; });
+  for (k in NICKS) {
+    var N = NICKS[k];
+    LINES["p_ball_" + k] = "The " + N + " have the ball."; LINES["p_td_" + k] = "Touchdown, " + N + "!"; LINES["p_win_" + k] = "The " + N + " win the game!"; LINES["p_team_" + k] = "It's the " + N + ".";
+    LINES["r_time_" + k] = "Time out, " + N + "."; LINES["r_rec_" + k] = "The " + N + " will receive the kickoff."; LINES["s_" + k] = N + ","; LINES["s_lead_" + k] = "The " + N + " lead.";
+  }
+  for (d = 1; d <= 4; d++) {
+    for (n = 1; n <= 25; n++) LINES["p_d" + d + "_" + n] = ORD[d] + " and " + words(n) + ".";
+    LINES["p_d" + d + "_g"] = ORD[d] + " and goal."; LINES["p_d" + d + "_l"] = ORD[d] + ", and a long way to go.";
+  }
+  for (n = 1; n <= 49; n++) { LINES["p_own_" + n] = "On their own " + words(n) + "-yard line."; LINES["p_opp_" + n] = "On the other team's " + words(n) + "-yard line."; }
+  LINES.p_mid = "Right at midfield.";
+  LINES.p_gain_0 = "No gain on the play.";
+  for (n = 1; n <= 99; n++) LINES["p_gain_" + n] = "A gain of " + words(n) + ".";
+  for (n = 1; n <= 25; n++) LINES["p_loss_" + n] = "A loss of " + words(n) + ".";
+  for (n = 18; n <= 65; n++) LINES["p_fg_" + n] = "This will be a " + words(n) + "-yard field goal try.";
+  for (n = 0; n <= 99; n++) LINES["s_num_" + n] = cap(words(n)) + ".";
+  LINES.s_num_6 = "Six points.";   // the lone word is hard to hear
+  for (i = 1; i <= 4; i++) {
+    LINES["s_q" + i + "_0"] = "Less than one minute left in the " + QUARTERS[i] + ".";
+    for (n = 1; n <= 10; n++) LINES["s_q" + i + "_" + n] = cap(words(n)) + (n === 1 ? " minute" : " minutes") + " left in the " + QUARTERS[i] + ".";
+  }
+})();

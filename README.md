@@ -1,0 +1,73 @@
+# Sona Football
+
+American football for blind and sighted players. Choose your team, call the plays, and then run, pass, kick and tackle by ear. Recorded, human-sounding voices tell you everything: two commentators, a referee, a stadium announcer who gives the score, and your players on the field.
+
+Everything works with the keyboard, a screen reader, or a touch screen. Sighted players also get a drawn field with a scoreboard.
+
+Runs on Linux (GTK 3), Android, Windows and in any web browser (iPhone too): https://sona-groop.github.io/sona-football/
+
+## Who you will hear
+
+- Buzz Harlan calls every play.
+- Tess Morgan sits next to Buzz and tells you what she thinks.
+- The referee does the coin toss, the penalties, the first downs and the scores.
+- Big Earl, the stadium announcer, gives the score and the time.
+- Your quarterback calls for the ball, and your players shout to you.
+- A real stadium crowd cheers and groans.
+
+## Your team
+
+Choose one of 16 teams, each with its own strengths in running, passing, defense and kicking. Or make your own: type your city, then choose from 30 names, your colors, and what your team is good at. The announcers say your team's name.
+
+All teams and people are made up. Real league and team names belong to other companies, so they are not used.
+
+## Playing by ear
+
+- Running: tacklers come from the left, the right or the front. Get away. Tackler on the left: Right arrow. Tackler on the right: Left arrow. In front: Up arrow.
+- Passing: three receivers call out. Throw to one who says "I'm open": Left, Up for the middle, or Right. Down throws the ball away safely.
+- Kicking: a tone moves from ear to ear. Press Space when it is in the middle, where it is highest.
+- Defense: go toward the sound to tackle the runner or knock down the pass.
+
+On a touch screen, use the big buttons, or swipe on the picture of the field.
+
+## Ways to play
+
+- Quick game, or a season of 8 games, with playoffs and the Sona Bowl.
+- Practice field: running, passing, kicking, tackling and stopping passes.
+- Learn the rules of football, and learn the sounds.
+- Pace: Relaxed (always waits for you), Normal or Fast. Level: Rookie, Pro or Legend.
+- Style: play it yourself, or Coach only, where you call the plays and your players do the rest.
+- 19 badges, and records of your best games.
+
+The real rules are in the game: downs, punts, field goals, extra points and two-point tries, safeties, fumbles, interceptions, penalties, time outs, the two-minute warning and overtime.
+
+## Keys
+
+Number keys choose plays (0 is a time out). S is the score, D is the down and where the ball is, T is the time. R says it again. Enter or Space skips the voices. P or Escape pauses. F1 is help, F2 the reading voice, F3 the sounds, F4 the recorded voices, F5 repeat. Control and 1 to 5 open the tabs on Linux.
+
+## Saving
+
+Make a profile (a password is optional) and your game saves by itself after every play. Everything stays on your own device.
+
+## Install
+
+Linux, with Nix (Sona, NixOS): `nix-build` in this folder, or run `bash scripts/build-linux.sh`. On other Linux systems the same script installs it for your user (it needs GJS, GTK 3 and GStreamer).
+
+Windows: SonaFootball-Setup.exe on the release page. Android: SonaFootball.apk on the release page.
+
+## Voices and sounds
+
+The voices were made with Kokoro-82M (Apache 2.0), a computer voice, by `art/build_voices.py`. They are not recordings of real announcers. Where the sounds come from is in `www/sfx/SOURCES.md`; the crowd is by Torsten Nilsson, Work With Sounds (CC BY 4.0). All voices and sounds are 24-bit, 48,000 Hz, stereo.
+
+## For developers
+
+- `www/lines.js`: every line that is spoken. `www/world.js`: teams, plays, badges, help. `www/football.js`: the game engine.
+- `www/app.js`: the phone, Windows and web app. `linux/main.js`: the Linux app.
+- `node tests/test_football.js`: robot coaches play whole games and seasons. `tests/web_smoke.js` (Electron) and `SONA_FOOTBALL_SELFTEST=1` (Linux) test the real apps on a hidden screen.
+
+## License
+
+Sona Football
+Copyright (C) 2026 Carol and Josh (jhdrummer3)
+
+Free software under the GNU Affero General Public License, version 3 or later. See LICENSE. The crowd recording is CC BY 4.0.

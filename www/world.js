@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Sona Football: the teams, plays, badges and help. Every team and person is made up.
+// Copyright (C) 2026 Carol and Josh (jhdrummer3).
+"use strict";
+var VERSION = "1.0.0", APP_NAME = "Sona Football";
+// Strengths go from 1 to 5. c1 and c2 are the jersey colors for the drawn field.
+var TEAMS = [
+  { k: "anchors", city: "Harbor City", look: "navy blue and white", c1: "#12336b", c2: "#ffffff", run: 3, pass: 4, def: 3, kick: 3 },
+  { k: "thunderbolts", city: "Storm Valley", look: "yellow and black", c1: "#f2c200", c2: "#111111", run: 4, pass: 3, def: 3, kick: 3 },
+  { k: "lumberjacks", city: "Cedar Falls", look: "red and green", c1: "#b3261e", c2: "#d8f0d0", run: 5, pass: 2, def: 3, kick: 3 },
+  { k: "rattlers", city: "Red Canyon", look: "copper and tan", c1: "#a4501c", c2: "#f3e0c0", run: 3, pass: 3, def: 4, kick: 3 },
+  { k: "polarbears", city: "Frost Lake", look: "ice blue and white", c1: "#bfe6f7", c2: "#0b3a53", run: 4, pass: 2, def: 5, kick: 2 },
+  { k: "barracudas", city: "Sunny Coast", look: "teal and silver", c1: "#008b8b", c2: "#eeeeee", run: 2, pass: 5, def: 3, kick: 3 },
+  { k: "hammers", city: "Iron Town", look: "gray and orange", c1: "#5a5f66", c2: "#ff9a3c", run: 4, pass: 2, def: 4, kick: 3 },
+  { k: "tornadoes", city: "Prairie Wind", look: "purple and gray", c1: "#5b2a86", c2: "#e5e5e5", run: 3, pass: 4, def: 2, kick: 4 },
+  { k: "owls", city: "Moon River", look: "midnight blue and gold", c1: "#1b1f4b", c2: "#f5d76e", run: 2, pass: 4, def: 4, kick: 3 },
+  { k: "moose", city: "Maple Creek", look: "brown and cream", c1: "#5d3a1a", c2: "#fff4dc", run: 5, pass: 2, def: 3, kick: 3 },
+  { k: "bison", city: "Golden Plains", look: "gold and brown", c1: "#d9a520", c2: "#3b2410", run: 4, pass: 3, def: 4, kick: 2 },
+  { k: "cougars", city: "Silver Peak", look: "silver and blue", c1: "#c3c9d1", c2: "#0c2c66", run: 3, pass: 3, def: 3, kick: 4 },
+  { k: "gators", city: "Bayou Bend", look: "green and orange", c1: "#0f6b35", c2: "#ffb06b", run: 3, pass: 4, def: 3, kick: 3 },
+  { k: "scorpions", city: "Desert Sun", look: "black and red", c1: "#161616", c2: "#ff6257", run: 2, pass: 4, def: 5, kick: 2 },
+  { k: "comets", city: "Star City", look: "pink and midnight blue", c1: "#d6457f", c2: "#ffffff", run: 2, pass: 5, def: 2, kick: 4 },
+  { k: "knights", city: "Stone Castle", look: "white and royal blue", c1: "#f7f7f7", c2: "#1d3fbb", run: 3, pass: 3, def: 4, kick: 3 }
+];
+var COLORS = [["Red and white", "#b3261e", "#ffffff"], ["Royal blue and gold", "#1d3fbb", "#ffd75e"], ["Green and white", "#0f6b35", "#ffffff"], ["Purple and gold", "#5b2a86", "#ffd75e"],
+  ["Black and silver", "#161616", "#dddddd"], ["Orange and navy blue", "#e8731a", "#0b1d3f"], ["Pink and white", "#d6457f", "#ffffff"], ["Teal and black", "#17a2a2", "#0a0a0a"]];
+var STYLES = [["Balanced: good at everything", 3, 3, 4, 3], ["Power running", 5, 2, 3, 3], ["Air attack: great passing", 2, 5, 3, 3], ["Iron defense", 3, 2, 5, 3], ["Golden foot: great kicking", 3, 3, 3, 5]];
+// The plays. air and yards after are used by the engine.
+var PLAYS = [
+  { id: "inside", name: "Run up the middle", tip: "Steady. A few yards most of the time." },
+  { id: "outside", name: "Run to the outside", tip: "Can go a long way, or lose a yard or two." },
+  { id: "quick", name: "Quick pass", tip: "Short and safe." },
+  { id: "medium", name: "Medium pass", tip: "About 9 to 16 yards." },
+  { id: "deep", name: "Deep pass", tip: "A long bomb. Harder to catch." },
+  { id: "fake", name: "Fake run, then pass", tip: "Best when the defense expects a run." },
+  { id: "sneak", name: "Quarterback sneak", tip: "One or two yards. Best when you need just one." }
+];
+var DEFENSES = [
+  { id: "balanced", name: "Balanced defense", tip: "Ready for anything." },
+  { id: "run", name: "Stop the run", tip: "Big players up front. Weak against deep passes." },
+  { id: "short", name: "Guard the short pass", tip: "Stops quick passes." },
+  { id: "deep", name: "Guard the deep pass", tip: "Stops the long bomb. Weak against runs." },
+  { id: "blitz", name: "Blitz the quarterback", tip: "More sacks, but risky." }
+];
+// How much each play likes each defense: balanced, run, short, deep, blitz.
+var EDGE = { inside: [0, -2, 1, 1, 0], outside: [0, -1, 0, 1, 1], quick: [0, 1, -2, 1, 1], medium: [0, 1, -1, -1, 0], deep: [0, 2, 1, -2, 0], fake: [0, 3, 0, -1, -1], sneak: [0, -1, 1, 1, 0] };
+var BADGES = {
+  firstgame: "First Whistle: finish a game", firstwin: "Winner: win a game", td: "Touchdown Club: score a touchdown", longrun: "Off to the Races: run for 40 yards or more on one play", longpass: "Long Bomb: complete a pass of 40 yards or more",
+  longkick: "Golden Foot: kick a field goal of 50 yards or more", pick: "Ball Hawk: intercept a pass", sack: "Sack Time: sack the quarterback", shutout: "Brick Wall: win without letting the other team score",
+  fifty: "Scoreboard Breaker: score 50 points in one game", comeback: "Never Give Up: win after being behind at halftime", overtime: "Extra Innings: win in overtime", two: "Bold Coach: make a two-point try",
+  playoffs: "Playoff Bound: reach the playoffs", champ: "Sona Bowl Champion: win the Sona Bowl", perfect: "Perfect Season: win all 8 season games", own: "Founder: make your own team", ten: "Veteran Coach: win 10 games", practice: "Hard Worker: get 5 right in a row on the practice field"
+};
+var LEARN = [
+  ["The big idea", "Two teams play on a field that is 100 yards long. There is an end zone at each end. You score by getting the ball into the other team's end zone, or by kicking it through the goal posts. The team with the most points at the end wins."],
+  ["Downs", "The team with the ball gets four tries to move ten yards. Each try is called a down. If they make ten yards, they get a first down, which means four new tries. \"Second and seven\" means it is the second try, and they need seven more yards. \"Third and goal\" means the end zone is less than ten yards away."],
+  ["Fourth down", "The fourth try is the last one. If you miss, the other team gets the ball right there. So most teams punt, which means they kick the ball far away. If you are close enough, you can try a field goal. If you feel brave, you can go for it."],
+  ["Scoring", "A touchdown is 6 points. After it, you can kick for 1 extra point, or try one more play for 2 points. A field goal is 3 points. A safety is 2 points: that is when you tackle the other team in its own end zone."],
+  ["Offense and defense", "The team with the ball is the offense. It can run with the ball, or throw it. The other team is the defense. It tries to stop them. An interception is when the defense catches a pass. A fumble is when a runner drops the ball. A sack is when the quarterback is tackled before he can throw."],
+  ["The clock", "A game has four quarters, with halftime in the middle. The clock keeps running after most plays. It stops after a missed pass, and when a team calls a time out. You get 3 time outs in each half. If the score is tied at the end, you play overtime."],
+  ["Penalties", "When a player breaks a rule, the referee throws a flag and tells everyone what happened. The ball moves 5, 10 or 15 yards."]
+];
+var SOUND_LESSONS = [["rush_l", "A tackler on your left. Press the Right arrow to get away."], ["rush_r", "A tackler on your right. Press the Left arrow to get away."], ["rush_m", "A tackler right in front of you. Press the Up arrow to jump over."],
+  ["dodge", "You got away from the tackler."], ["tackle", "A tackle."], ["throw", "The ball is thrown."], ["catch", "A catch."], ["pressure", "The defense is closing in. Throw the ball now!"], ["whistle", "The referee's whistle. The play is over."]];
+var HELP_TEXT = "Sona Football is American football for blind and sighted players. You choose your team, call the plays, and then play them by ear.\n\n" +
+"Who you will hear\nBuzz Harlan calls every play. Tess Morgan sits next to Buzz and tells you what she thinks. The referee makes the calls. Big Earl, the stadium announcer, gives the score. Your players shout to you on the field.\n\n" +
+"Calling plays\nPress a number to choose a play. You can press it while the voices are still talking. When the other team has the ball, choose a defense.\n\n" +
+"Running with the ball\nTacklers come from the left, from the right, or from the front. Get away from them. Tackler on your left: press the Right arrow. Tackler on your right: press the Left arrow. Tackler in front: press the Up arrow to jump over.\n\n" +
+"Passing\nYou have three receivers: left, middle and right. Listen to them call out. When one says \"I'm open\", throw to that side: Left arrow, Up arrow for the middle, or Right arrow. Do not throw to one who is covered. The Down arrow throws the ball away safely. If you wait too long, you are sacked.\n\n" +
+"Kicking\nA tone moves from ear to ear. It is highest in the middle. Press Space when it is in the middle. Long kicks need better aim.\n\n" +
+"Playing defense\nHere you go toward the sound. If the runner goes left, press the Left arrow. If he comes up the middle, press the Up arrow. If he goes right, press the Right arrow. Do the same when the ball is thrown. If you are very quick, you may intercept it.\n\n" +
+"With a touch screen\nUse the big Left, Up, Right and Down buttons, or swipe on the football field picture. Tap the picture to kick. With a screen reader on a phone, the Relaxed pace is best, because it always waits for you.\n\n" +
+"Keys during a game\nS: the score, from Big Earl. D: the down, and where the ball is. T: the time left and time outs. R: hear the screen again. P or Escape: pause. Number keys choose plays, and 0 calls a time out. Enter or Space skips the voices.\n\n" +
+"Keys everywhere\nF1: help. F2: the reading voice on or off. F3: sounds on or off. F4: the recorded voices on or off. F5: repeat. Control and 1 to 5 open the tabs.\n\n" +
+"Game settings\nPace: Relaxed waits for you as long as you like. Normal and Fast have a time limit. Level: Rookie, Pro or Legend. Style: Play it yourself, or Coach only, where you call the plays and your players do the rest. You can also set how long the game is, how much the commentators talk, and whether a teammate shouts the direction.\n\n" +
+"All teams, players and announcers are made up. The voices were made with a computer voice called Kokoro.";
