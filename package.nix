@@ -6,7 +6,7 @@
 stdenv.mkDerivation {
   pname = "sona-football";
   version = "1.0.0";
-  src = lib.cleanSource ./.;
+  src = lib.fileset.toSource { root = ./.; fileset = lib.fileset.unions [ ./www ./linux ./data ./tests ]; };
   nativeBuildInputs = [ wrapGAppsHook3 gobject-introspection nodejs ];
   buildInputs = [ gjs gtk3 at-spi2-core gsettings-desktop-schemas gst_all_1.gstreamer gst_all_1.gst-plugins-base gst_all_1.gst-plugins-good ];
   dontBuild = true;

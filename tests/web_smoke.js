@@ -16,7 +16,7 @@ const HELPERS = `
 `;
 app.whenReady().then(async () => {
   const win = new BrowserWindow({ width: 420, height: 900, show: false, webPreferences: { autoplayPolicy: "no-user-gesture-required", backgroundThrottling: false } });
-  const errors = [];
+  const errors = []; win.webContents.on("render-process-gone", (_e, d) => console.log("PAGE STOPPED " + d.reason));
   win.webContents.on("console-message", (e, level, message) => { const m = e.message || message, l = e.level !== undefined ? e.level : level; if (l === "error" || l === 3 || l === "warning" || l === 2) errors.push(m); });
   const shot = async n => { if (process.env.SF_SHOTS) fs.writeFileSync(path.join(process.env.SF_SHOTS, n + ".png"), (await win.webContents.capturePage()).toPNG()); };
   const run = code => win.webContents.executeJavaScript("(async () => { " + HELPERS + code + " })()");
