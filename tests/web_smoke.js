@@ -52,6 +52,17 @@ app.whenReady().then(async () => {
       }
       ok(st.page === "final" && /You won|You lost/.test(shown.text), "the game finished"); S.voices = S.sounds = true;
       ok(JSON.parse(localStorage.getItem("footballwithsona")).users.Sam.game.stats.games === 1, "saved");
+      // One football level, one with a real drive, and three cheer levels.
+      const own = JSON.stringify(st.game); st.levels.f = { 3: 1 }; st.levels.c = { 3: 1, 6: 1 }; let q = 0; S.voices = S.sounds = false;
+      for (const [k, n] of [["1", "1"], ["1", "5"], ["2", "1"], ["2", "5"], ["2", "8"]]) {
+        st.page = "hub"; showScreen(view(st)); key("7"); key(k); btns().find(b => b.textContent.includes("Stage 1,")).click(); key(n); ok(st.page === "lessonstart" && shown.title.startsWith("Level " + n + ","), "level " + n + " " + shown.title); key("1"); if (st.page === "live") drawField();
+        while (st.page !== "lessondone" && q++ < 30000) {
+          if (st.page === "live") { const m = robotKey(st, 1); if (!m) liveOut(liveTick(st, 0.1)); else key({ left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown", kick: " " }[m]); }
+          else if (st.page === "call") key(st.game.down === 4 ? "8" : "3"); else key("1");
+        }
+        ok(st.page === "lessondone" && (n === "5" && k === "1" || st.train.stars === 3), "level " + k + " " + n + " " + st.train.stars); ok(JSON.stringify(st.game) === own, "your own game is still there");
+      }
+      ok(JSON.parse(localStorage.getItem("footballwithsona")).users.Sam.game.levels.c[7] === 3, "levels are saved"); S.voices = S.sounds = true;
       const end = scoreText(st); for (const t of ["Records", "Sign In and Save", "Settings", "About"]) { btns().find(b => b.textContent === t).click(); }
       btns().find(b => b.textContent === "Play").click(); key("1"); ok(pageId === "game", "back in the game");
       ok(document.documentElement.scrollWidth <= innerWidth + 1, "nothing is wider than the phone");
@@ -76,7 +87,7 @@ app.whenReady().then(async () => {
       signInPage(); go("Bring back a saved game"); document.getElementById("code").value = code; go("Bring back this game"); ok(user === "Sam 2" && storyOf().stats.games === games, "a profile from a backup");
       signInPage(); go("Play as a guest"); st = guestGame; st.name = "Gus"; st.page = "hub"; accountPage(); go("Sign in as someone else"); P.users.New = { salt: "", hash: "", settings: {}, game: null }; useProfile("New"); ok(storyOf().name === "Gus", "a guest's game goes into an empty profile");
       accountPage(); go("Stay signed in: No"); ok(document.activeElement.textContent === "Stay signed in: Yes", "the focus stays on the button");
-      return "OK web: a whole game by keys and big buttons, " + end + ", " + said.length + " things read aloud, 3 training lessons, 3 cheer lessons, backups";`);
+      return "OK web: a whole game by keys and big buttons, " + end + ", " + said.length + " things read aloud, 3 training lessons, 3 cheer lessons, 5 levels, backups";`);
     await new Promise(r => { win.webContents.once("did-finish-load", r); win.webContents.reload(); });
     await run(`await tick(300); ok(signedIn && user === "New" && pageId === "story", "still signed in after opening again: " + user + " " + pageId); btns(); signInPage(); return 1;`);
     await new Promise(r => { win.webContents.once("did-finish-load", r); win.webContents.reload(); });

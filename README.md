@@ -35,13 +35,14 @@ On a touch screen, use the big buttons, or swipe on the picture of the field.
 ## Ways to play
 
 - Quick game, or a season of 8 games, with playoffs and the Sona Bowl.
+- Levels: 50 football levels and 50 cheer levels, in 5 stages from the backyard to the Sona Bowl. They get harder step by step, with up to 3 stars each. Some football levels are the last minutes of a close game. In some cheer levels you mirror the moves, or do them backwards.
 - Training camp with Coach Pepper: 10 short lessons, from your first tackler to a final test. Running, passing, kicking, tackling, choosing the right play, and what the referee's calls mean. She tells you how, helps you after a mistake, and gives up to 3 stars for each lesson.
 - Cheer training with Captain Joy: 5 lessons. Learn four moves, repeat longer and longer routines, and pick the right cheer. At halftime of a real game you can join the show.
 - Practice field: running, passing, kicking, tackling and stopping passes.
 - Learn the rules of football, and learn the sounds.
-- Pace: Relaxed (always waits for you), Normal or Fast. Level: Rookie, Pro or Legend.
+- Pace: Relaxed (always waits for you), Normal or Fast. Difficulty: Rookie, Pro or Legend.
 - Style: play it yourself, or Coach only, where you call the plays and your players do the rest.
-- 23 badges, and records of your best games.
+- 27 badges, and records of your best games.
 
 The real rules are in the game: downs, punts, field goals, extra points and two-point tries, safeties, fumbles, interceptions, penalties, time outs, the two-minute warning and overtime.
 

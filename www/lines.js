@@ -180,6 +180,17 @@ var GROUPS = {
   j_show: ["Come on down, coach! Do the halftime show with us!"],
   j_ask_td: ["Our team just scored a touchdown! Which cheer fits?"], j_ask_first: ["Our team just made a first down. Which cheer fits?"], j_ask_def: ["The other team has the ball, and we want to stop them. Which cheer fits?"],
   j_ask_kick: ["Our kicker is getting ready for a field goal. Which cheer fits?"], j_ask_behind: ["Our team is losing, and the players look tired. Which cheer fits?"], j_ask_lose: ["The game is over, and our team lost. Which cheer fits?"],
+  // ---- The levels: what to do, and what the coaches say at the end. "Level one." and so on is made below.
+  k_goal_long: ["Get away from every tackler."], k_goal_short: ["Throw to the open receiver."], k_goal_deep: ["Throw it long, to the open receiver."], k_goal_kick: ["Kick it through the posts."],
+  k_goal_tackle: ["Tackle the runner. He may slip away, so stay with him."], k_goal_defend: ["Knock the pass down."], k_goal_mix: ["A little bit of everything. Stay sharp!"],
+  k_goal_score: ["You are behind by three points, and you have the ball. A touchdown wins it. A field goal ties it."], k_goal_stop: ["You are ahead by three points, and the other team has the ball. Don't let them score!"],
+  k_lvpass: ["Level complete! Great job!", "You did it! On to the next one!", "That's how it's done! Level complete!"], k_lvfail: ["So close! Take a breath, and try that level again.", "Not this time. Every champion misses sometimes. Try again!"],
+  j_goal_routine: ["Listen to my moves, and then do them in the same order."], j_goal_fast: ["This time I call the moves faster. Keep up with me!"], j_goal_pick: ["Pick the cheer that fits the game."],
+  j_goal_mirror: ["Be my mirror! When I say left, you go right. When I say right, you go left. Jump and clap stay the same."], j_goal_grow: ["The routine stays the same, but every time I add one more move."],
+  j_goal_back: ["Now do it backwards! Start with my last move, and end with my first one."], j_goal_mix: ["Everything mixed up! Listen to what I want each time."], j_goal_show: ["You're on stage! These are long routines. Smile, and show them what you've got!"],
+  j_say_mirror: ["Mirror!"], j_say_back: ["Backwards!"], j_say_same: ["Same as me!"],
+  j_lvpass: ["Level complete! Go, you!", "Wow! You did it! Next level, here we come!", "Level complete! Spirit fingers, everybody!"], j_lvfail: ["Almost! Shake it out, and try that level again.", "That was a hard one. Try it again. I'll cheer for you!"],
+  s_stage: ["Ladies and gentlemen, a new stage is open!"], s_allfootball: ["Ladies and gentlemen, all fifty football levels are complete! We have a champion!"], s_allcheer: ["Ladies and gentlemen, all fifty cheer levels are complete! What a star!"],
   // ---- Players. _l is the left ear, _m the middle, _r the right ear.
   q_hut: ["Down! Set! Hut!", "Blue forty-two! Blue forty-two! Set! Hut, hut!", "Ready! Set! Hike!"],
   q_opphut: ["Set! Green eighty! Green eighty! Hut!", "Easy! Easy! Set! Go!"],
@@ -203,6 +214,7 @@ var LINES = {};
     LINES["p_d" + d + "_g"] = ORD[d] + " and goal."; LINES["p_d" + d + "_l"] = ORD[d] + ", and a long way to go.";
   }
   for (n = 1; n <= 49; n++) { LINES["p_own_" + n] = "On their own " + words(n) + "-yard line."; LINES["p_opp_" + n] = "On the other team's " + words(n) + "-yard line."; }
+  for (n = 1; n <= 50; n++) LINES["s_level_" + n] = "Level " + words(n) + ".";
   LINES.p_mid = "Right at midfield.";
   LINES.p_gain_0 = "No gain on the play.";
   for (n = 1; n <= 99; n++) LINES["p_gain_" + n] = "A gain of " + words(n) + ".";

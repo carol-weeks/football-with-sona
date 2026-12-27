@@ -2,7 +2,7 @@
 // Football with Sona: the teams, plays, badges and help. Every team and person is made up.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.3.0", APP_NAME = "Football with Sona";
+var VERSION = "1.4.0", APP_NAME = "Football with Sona";
 // Strengths go from 1 to 5. c1 and c2 are the jersey colors for the drawn field.
 var TEAMS = [
   { k: "sonateam", city: "", look: "bright blue and gold", c1: "#1666d8", c2: "#ffd75e", run: 3, pass: 4, def: 3, kick: 3 },
@@ -50,7 +50,8 @@ var BADGES = {
   fifty: "Scoreboard Breaker: score 50 points in one game", comeback: "Never Give Up: win after being behind at halftime", overtime: "Extra Innings: win in overtime", two: "Bold Coach: make a two-point try",
   playoffs: "Playoff Bound: reach the playoffs", champ: "Sona Bowl Champion: win the Sona Bowl", perfect: "Perfect Season: win all 8 season games", own: "Founder: make your own team", ten: "Veteran Coach: win 10 games", practice: "Hard Worker: get 5 right in a row on the practice field",
   camp: "Camp Graduate: pass every lesson in training camp", campstar: "Star Pupil: earn 3 stars in every lesson in training camp",
-  squad: "Spirit Squad: pass every cheer lesson", show: "Halftime Star: do the halftime show without a mistake"
+  squad: "Spirit Squad: pass every cheer lesson", show: "Halftime Star: do the halftime show without a mistake",
+  lvf10: "Backyard Hero: pass the first 10 football levels", lvf50: "Level Legend: pass all 50 football levels", lvc10: "Pompom Pro: pass the first 10 cheer levels", lvc50: "Cheer Superstar: pass all 50 cheer levels"
 };
 var LEARN = [
   ["The big idea", "Two teams play on a field that is 100 yards long. There is an end zone at each end. You score by getting the ball into the other team's end zone, or by kicking it through the goal posts. The team with the most points at the end wins."],
@@ -84,6 +85,12 @@ var SQUAD = [
 ];
 var CHEERS_FOR = { td: "Six points, six points, jump and shout!", first: "First and ten, do it again!", def: "Defense! Defense!", kick: "Kick it high, kick it far!", behind: "Don't give up, don't slow down!", lose: "Win or lose, we love our team!" };
 var MOVES = { l: "left", r: "right", m: "jump", d: "clap" };
+// The levels: 5 stages of 10, for football (f) and for cheering (c). Every stage has the same 10 kinds, but harder.
+var STAGE_NAMES = { f: ["The backyard", "The school field", "The college stadium", "The big league", "The Sona Bowl"], c: ["The backyard squad", "The school gym", "The pep rally", "The stadium sideline", "The Sona Bowl halftime show"] };
+var LEVEL_KINDS = {
+  f: [["long", "Break away"], ["short", "Quick hands"], ["tackle", "Bring him down"], ["kick", "Through the posts"], ["score", "Come from behind"], ["defend", "Knock it down"], ["deep", "The long bomb"], ["long", "Run for daylight"], ["mix", "A little of everything"], ["stop", "Hold the line"]],
+  c: [["routine", "Warm up"], ["fast", "Quick steps"], ["pick", "The right cheer"], ["routine", "Smooth moves"], ["mirror", "Mirror, mirror"], ["grow", "Add a move"], ["fast", "Faster, faster"], ["back", "Backwards"], ["mix", "Mix it up"], ["show", "On stage"]]
+};
 var SOUND_LESSONS = [["rush_l", "A tackler on your left. Press the Right arrow to get away."], ["rush_r", "A tackler on your right. Press the Left arrow to get away."], ["rush_m", "A tackler right in front of you. Press the Up arrow to jump over."],
   ["dodge", "You got away from the tackler."], ["tackle", "A tackle."], ["throw", "The ball is thrown."], ["catch", "A catch."], ["pressure", "The defense is closing in. Throw the ball now!"], ["whistle", "The referee's whistle. The play is over."]];
 var HELP_TEXT = "Football with Sona is American football for blind and sighted players. You choose your team, call the plays, and then play them by ear.\n\n" +
@@ -97,7 +104,8 @@ var HELP_TEXT = "Football with Sona is American football for blind and sighted p
 "Playing defense\nHere you go toward the sound. If the runner goes left, press the Left arrow. If he comes up the middle, press the Up arrow. If he goes right, press the Right arrow. Do the same when the ball is thrown. If you are very quick, you may intercept it.\n\n" +
 "With a touch screen\nUse the big Left, Up, Right and Down buttons, or swipe on the football field picture. Tap the picture to kick. With a screen reader on a phone, the Relaxed pace is best, because it always waits for you.\n\n" +
 "Sign in and save\nChoose your name, or make a new profile. A password is optional. Your game saves by itself after every choice, and in the middle of long plays too. Open the tab Sign In and Save to stay signed in, to see when your game was last saved, or to make a backup code. A backup code holds your whole game: your team, season, stars, records and badges. Copy it, and keep it somewhere safe, or send it to yourself. To use it on another phone or computer, open the game there and choose Bring back a saved game. A backup code never has your password in it.\n\n" +
+"Levels\nIn the locker room, choose Levels. There are 50 football levels and 50 cheer levels, in 5 stages, from the backyard to the Sona Bowl. They start easy and get harder. In football you run, pass, kick and tackle, and in some levels you play the last minutes of a close game. In cheer levels the routines get longer and faster, and you also mirror them, or do them backwards. Each level gives you up to 3 stars. Pass a level to open the next one. If a level is too hard, the next one opens after 3 tries.\n\n" +
 "Keys during a game\nS: the score, from Big Earl. D: the down, and where the ball is. T: the time left and time outs. C: a cheer from the cheerleaders. R: hear the screen again. P or Escape: pause. Number keys choose plays, and 0 calls a time out. Enter or Space skips the voices.\n\n" +
 "Keys everywhere\nF1: help. F2: the reading voice on or off. F3: sounds on or off. F4: the recorded voices on or off. F5: repeat. Control and 1 to 5 open the tabs.\n\n" +
-"Game settings\nPace: Relaxed waits for you as long as you like. Normal and Fast have a time limit. Level: Rookie, Pro or Legend. Style: Play it yourself, or Coach only, where you call the plays and your players do the rest. You can also set how long the game is, how much the commentators talk, and whether a teammate shouts the direction.\n\n" +
+"Game settings\nPace: Relaxed waits for you as long as you like. Normal and Fast have a time limit. Difficulty: Rookie, Pro or Legend. The levels have their own difficulty. Style: Play it yourself, or Coach only, where you call the plays and your players do the rest. You can also set how long the game is, how much the commentators talk, and whether a teammate shouts the direction.\n\n" +
 "All teams, players and announcers are made up. The voices were made with a computer voice called Kokoro. The crowd, the cheers and the whistle were recorded at real American football games by Paulmcdonald, elisfkc, Ryan Dickey, SGT Jose Torres Jr and Thalan, and shared under Creative Commons licenses or in the public domain. Those teams have nothing to do with this game.";

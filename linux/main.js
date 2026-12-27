@@ -516,6 +516,16 @@ function selfTest(w) {
   }
   check(w.st.page === "final", "the game finished"); check(JSON.parse(readText(PROFILES)).users.Sam.game.stats.games === 1, "the game is saved to disk");
   const end = NS.scoreText(w.st);
+  // Two football levels, one of them a real drive, and three cheer levels, all by keyboard.
+  const own = JSON.stringify(w.st.game); w.st.levels.f = { 3: 1 }; w.st.levels.c = { 3: 1, 6: 1 };
+  for (const [k, n] of [["1", "1"], ["1", "5"], ["2", "1"], ["2", "5"], ["2", "8"]]) {
+    w.st.page = "hub"; w.play(w.st); check(w.keyFn("7") && w.keyFn(k) && w.keyFn("2") && w.st.page === "levellist", "levels are number 7"); check(w.keyFn(n) && w.shown.title.startsWith("Level " + n + ","), "level " + n); w.keyFn("1"); guard = 0;
+    while (w.st.page !== "lessondone" && guard++ < 20000) {
+      if (w.st.page === "live") { const m = NS.robotKey(w.st, 1); if (m) w.keyFn({ left: "Left", right: "Right", up: "Up", down: "Down", kick: "space" }[m]); else w.liveOut(NS.liveTick(w.st, 0.1)); }
+      else if (w.st.page === "call") w.keyFn(w.st.game.down === 4 ? "8" : "3"); else w.keyFn("1");
+    }
+    check(w.st.page === "lessondone" && (n === "5" && k === "1" || w.st.train.stars === 3), "level " + n + " done"); check(JSON.stringify(w.st.game) === own, "your own game is still there");
+  }
   // Training camp: a field lesson, a lesson with questions, and the final test, all by keyboard.
   for (const l of ["1", "8", "0", "c1", "c4", "c5"]) {
     w.st.page = "hub"; w.play(w.st); check(w.keyFn(l[1] ? "4" : "3") && w.st.page === (l[1] ? "squad" : "camp"), "training is number 3 and 4"); check(w.keyFn(l[1] || l) && w.st.page === "lessonstart" && w.shown.text.includes(l[1] ? "Captain Joy" : "Coach Pepper"), "lesson " + l); w.keyFn("1"); guard = 0;
@@ -539,7 +549,7 @@ function selfTest(w) {
   w.accountPage(); press("Stay signed in: No"); check(JSON.parse(readText(PROFILES)).stay === true && JSON.parse(readText(PROFILES)).last === "New", "stay signed in"); w.signInPage(); check(!JSON.parse(readText(PROFILES)).stay, "switching signs out");
   w.useProfile("Sam");
   w.journalPage(); w.accountPage(); w.settingsPage(); w.helpPage(() => {}); w.signInPage(); w.newProfilePage();
-  print("SELFTEST OK a whole game by keyboard: " + end + ", " + plays + " plays called, pause and go on, 3 training lessons, 3 cheer lessons, saved, backups and sign in");
+  print("SELFTEST OK a whole game by keyboard: " + end + ", " + plays + " plays called, pause and go on, 3 training lessons, 3 cheer lessons, 5 levels, saved, backups and sign in");
   w.quit();
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });
