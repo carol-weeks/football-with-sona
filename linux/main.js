@@ -17,7 +17,7 @@ const SILENT = !!GLib.getenv("FOOTBALL_WITH_SONA_SILENT");   // tests: no speech
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
 const FILES = ["lines.js", "world.js", "football.js", "saves.js"];
 const NS = (0, eval)(FILES.map(f => readText(GLib.build_filenamev([WWW, f]))).join("\n;\n") +
-  "\n;({ VERSION, APP_NAME, HELP_TEXT, LINES, makeRng, newState, fixState, view, journal, rankOf, fullName, scoreText, liveTick, liveKey, gameKey, fieldOps, robotKey, makeBackup, readBackup, gameLine, freeName, savedText, GUEST_NOTE })");
+  "\n;({ VERSION, APP_NAME, HELP_TEXT, LINES, makeRng, newState, fixState, view, journal, rankOf, fullName, scoreText, liveTick, liveKey, gameKey, fieldOps, robotKey, openTutor, makeBackup, readBackup, gameLine, freeName, savedText, GUEST_NOTE })");
 const NAME = NS.APP_NAME;
 
 // ---- Settings and profiles ---------------------------------------------------------------
@@ -252,9 +252,10 @@ class Win {
     const playing = g.game && !g.game.done, info = "Coach " + g.name + ", " + NS.rankOf(g) + "." + (g.team ? " Team: " + NS.fullName(g, g.team) + "." : "") + (playing ? " You are in the middle of a game: " + NS.scoreText(g) + "." : "");
     const cont = this.plain(playing ? "1. Go on with your game" : "1. Play", () => { if (playing && !g.live && g.page === "hub") g.page = "resume"; this.play(g); });
     const fresh = this.plain("2. Start over with a new coach", () => this.confirmNew());
-    this.page("story", "Football with Sona", [this.label(info), cont, fresh, this.button("Hear my _records", () => this.journalPage())], cont, null, "story");
-    this.keyFn = k => { if (k === "1") { cont.clicked(); return true; } if (k === "2") { fresh.clicked(); return true; } return false; };
-    this.say((greet ? greet + " " : "") + info + " Press 1 to " + (playing ? "go on with your game" : "play") + ", or 2 to start over.", true);
+    const tutor = this.plain("3. How to play: listen to the tutorial, or read it", () => { this.st = g; this.act(() => NS.openTutor(g)); });
+    this.page("story", "Football with Sona", [this.label(info), cont, fresh, tutor, this.button("Hear my _records", () => this.journalPage())], cont, null, "story");
+    this.keyFn = k => { if (k === "1") { cont.clicked(); return true; } if (k === "2") { fresh.clicked(); return true; } if (k === "3") { tutor.clicked(); return true; } return false; };
+    this.say((greet ? greet + " " : "") + info + " Press 1 to " + (playing ? "go on with your game" : "play") + ", 2 to start over, or 3 for how to play.", true);
   }
   beginNew(greet) { const g = NS.newState((Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0); this.setStory(g); this.play(g, greet); }
   confirmNew() {
@@ -275,7 +276,7 @@ class Win {
     if (!greet && !this.user && this.st.page === "final") greet = NS.GUEST_NOTE;
     this.shown = scr;
     const kids = []; let focus = null, bs = [];
-    if (scr.field) kids.push(this.fieldPicture());
+    if (scr.field || scr.picture) kids.push(this.fieldPicture());
     if (scr.live) { kids.push(this.pad(scr)); }
     kids.push(this.reading(scr.text, "Text"));
     if (scr.input) {
@@ -309,11 +310,14 @@ class Win {
     const first = focus || (scr.live ? this.padFirst : bs[0]);
     const voiced = scr.talk.some(x => x.v) && this.settings.voices && this.audio.ok, words = voiced || scr.live ? scr.prompt : scr.text;
     this.speaker.stop(); this.status.set_text(voiced ? "" : words);
+    const began = Date.now();
     const rest = () => {
       this.resting = null;
+      // Listening to the tutorial: the next step comes by itself, but not when the voices could not be played.
+      if (scr.auto && voiced && Date.now() - began > 2500) { this.act(scr.auto); return; }
       if (first) { this.quiet = true; first.grab_focus(); this.quiet = false; }
       if (scr.badge) this.audio.play("badge");
-      this.say((greet ? greet + " " : "") + words, true); this.lastText = scr.text;
+      this.say((greet ? greet + " " : "") + words, true); this.lastText = scr.text; if (scr.tutor && scr.text.length > 120) this.status.set_text("");   // the words are on the page already
       if (scr.live) this.startLive(this.settings.speech && words ? Math.min(12, words.length / 14) : 0);
     };
     // The first time, the game explains what to do, and then the play begins.
@@ -338,6 +342,7 @@ class Win {
         const v = i => parseInt(c.slice(i, i + 2), 16) / 255; cr.setSourceRGB(v(1), v(3), v(5));
         if (kind === "rect") { cr.rectangle(n[0], n[1], n[2], n[3]); cr.fill(); }
         else if (kind === "circle") { cr.arc(n[0], n[1], n[2], 0, 2 * Math.PI); cr.fillPreserve(); const e = i => parseInt(x.slice(i, i + 2), 16) / 255; cr.setSourceRGB(e(1), e(3), e(5)); cr.setLineWidth(2); cr.stroke(); }
+        else if (kind === "poly") { for (let i = 0; i < n.length; i += 2) if (i) cr.lineTo(n[i], n[i + 1]); else cr.moveTo(n[i], n[i + 1]); cr.closePath(); cr.fill(); }
         else { cr.selectFontFace("Sans", 0, 1); cr.setFontSize(n[2]); const w = cr.textExtents(x).width; cr.moveTo(al === "left" ? n[0] : al === "right" ? n[0] - w : n[0] - w / 2, n[1]); cr.showText(x); }
       }
       cr.$dispose(); return false;
@@ -502,6 +507,13 @@ function selfTest(w) {
   w.openTab("story");
   check(w.pageId === "game" && w.shown.input, "a new game starts with the name box");
   const e = w.win.get_focus(); check(e instanceof Gtk.Entry, "the name box has focus"); e.set_text("Casey"); e.activate();
+  check(w.st.page === "tutorask" && w.keyFn("2"), "the tutorial is offered first");
+  for (let n = 0; n < 9; n++) {
+    check(w.st.page === "tutor" && w.st.tutor.step === n && w.shown.picture && w.canvas && w.shown.text.length > 100, "tutorial step " + n);
+    if ([3, 4, 5, 6].includes(n)) { check(w.keyFn("2") && w.st.page === "live", "try it"); let q = 0; while (w.st.page === "live" && q++ < 3000) { const k = NS.robotKey(w.st, 1); if (k) w.keyFn({ left: "Left", right: "Right", up: "Up", down: "Down", kick: "space" }[k]); else w.liveOut(NS.liveTick(w.st, 0.1)); } check(w.st.page === "tutortry", "tried"); }
+    if (n < 8) w.keyFn("1");
+  }
+  w.onKeyName("Escape"); check(w.st.page === "tutorask" && w.keyFn("1") && w.st.tutor.listen && w.shown.auto, "listen to it"); check(w.keyFn("1") && w.st.tutor.step === 1, "the next step"); w.onKeyName("Escape"); w.storyPage(); check(w.pageId === "game" || w.keyFn("1"), "it waits for you"); w.keyFn("3");
   check(w.st.page === "teams", "choose a team"); check(w.keyFn("9") && w.keyFn("7"), "team by number key"); check(w.st.team === "comets" && w.st.page === "hub", "the Star City Comets");
   check(w.win.get_focus() instanceof Gtk.Button, "a button has focus");
   check(w.keyFn("1") && w.keyFn("3") && w.st.page === "toss" && w.st.game.t[1] === "sonateam", "a quick game against Sona Team"); check(w.keyFn("1") && w.st.game.poss >= 0, "heads");
@@ -514,7 +526,7 @@ function selfTest(w) {
     }
     if (w.st.page === "call") { plays++; check(w.keyFn("s") && w.keyFn("d") && w.keyFn("t") && w.keyFn("c"), "score, down, time and cheer keys"); const g = w.st.game; w.keyFn(g.poss ? "1" : g.down === 4 ? (g.ball > 65 ? "8" : "9") : String(1 + plays % 5)); } else w.keyFn("1");
   }
-  check(w.st.page === "final", "the game finished"); check(JSON.parse(readText(PROFILES)).users.Sam.game.stats.games === 1, "the game is saved to disk");
+  check(w.st.page === "final", "the game finished"); w.storyPage(); check(w.keyFn("3") && w.st.page === "tutorask" && w.keyFn("3") && w.st.page === "final", "the tutorial from the Play page"); check(JSON.parse(readText(PROFILES)).users.Sam.game.stats.games === 1, "the game is saved to disk");
   const end = NS.scoreText(w.st);
   // Two football levels, one of them a real drive, and three cheer levels, all by keyboard.
   const own = JSON.stringify(w.st.game); w.st.levels.f = { 3: 1 }; w.st.levels.c = { 3: 1, 6: 1 };
@@ -549,7 +561,7 @@ function selfTest(w) {
   w.accountPage(); press("Stay signed in: No"); check(JSON.parse(readText(PROFILES)).stay === true && JSON.parse(readText(PROFILES)).last === "New", "stay signed in"); w.signInPage(); check(!JSON.parse(readText(PROFILES)).stay, "switching signs out");
   w.useProfile("Sam");
   w.journalPage(); w.accountPage(); w.settingsPage(); w.helpPage(() => {}); w.signInPage(); w.newProfilePage();
-  print("SELFTEST OK a whole game by keyboard: " + end + ", " + plays + " plays called, pause and go on, 3 training lessons, 3 cheer lessons, 5 levels, saved, backups and sign in");
+  print("SELFTEST OK the tutorial, a whole game by keyboard: " + end + ", " + plays + " plays called, pause and go on, 3 training lessons, 3 cheer lessons, 5 levels, saved, backups and sign in");
   w.quit();
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });

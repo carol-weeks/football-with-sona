@@ -2,7 +2,7 @@
 
 American football for blind and sighted players. Choose your team, call the plays, and then run, pass, kick and tackle by ear. Recorded, human-sounding voices tell you everything: two commentators, a referee, a stadium announcer who gives the score, and your players on the field.
 
-Everything works with the keyboard, a screen reader, or a touch screen. Sighted players also get a drawn field with a scoreboard.
+Everything works with the keyboard, a screen reader, or a touch screen. For sighted players there is a drawn field with a scoreboard: signs show the tacklers and the open receivers, a big yellow arrow shows where to go, and a bar shows the time you have left. Everything the voices say is written on the screen too.
 
 Runs on Linux (GTK 3), Android, Windows and in any web browser (iPhone too): https://sona-groop.github.io/football-with-sona/
 
@@ -61,6 +61,7 @@ On a touch screen, use the big buttons, or swipe on the picture of the field.
 - Levels: 50 football levels and 50 cheer levels, in 5 stages from the backyard to the Sona Bowl. They get harder step by step, with up to 3 stars each. Some football levels are the last minutes of a close game. In some cheer levels you mirror the moves, or do them backwards.
 - Training camp with Coach Pepper: 10 short lessons, from your first tackler to a final test. Running, passing, kicking, tackling, choosing the right play, and what the referee's calls mean. She tells you how, helps you after a mistake, and gives up to 3 stars for each lesson.
 - Cheer training with Captain Joy: 5 lessons. Learn four moves, repeat longer and longer routines, and pick the right cheer. At halftime of a real game you can join the show.
+- Tutorial: before your first game you can listen to it, or read it. Nine short steps with pictures, about four minutes, and in four of them you can try it yourself. You can open it again from the Play tab.
 - Practice field: running, passing, kicking, tackling and stopping passes.
 - Learn the rules of football, and learn the sounds.
 - Pace: Relaxed (always waits for you), Normal or Fast. Difficulty: Rookie, Pro or Legend.

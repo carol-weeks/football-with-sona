@@ -46,7 +46,7 @@ function playGame(st, scr, skill) {
   }
   ok(st.game.score[0] !== st.game.score[1], "no ties"); return scr;
 }
-function fresh(seed, team) { const st = newState(seed); view(st).input.go("Casey"); st.team = team || pick(st, TEAMS).k; st.page = "hub"; return st; }
+function fresh(seed, team) { const st = newState(seed); view(st).input.go("Casey"); leaveTutor(st); st.team = team || pick(st, TEAMS).k; st.page = "hub"; return st; }
 const many = parseInt(process.argv[2], 10) || 60;
 for (const [name, set, skill] of [["Rookie", { level: 1 }, 0.75], ["Pro, good player", { level: 2 }, 0.95], ["Pro, average player", { level: 2 }, 0.75], ["Rookie, beginner", {}, 0.5], ["Relaxed, perfect", { level: 2, pace: "relaxed" }, 1], ["Legend, good player", { level: 3, pace: "fast" }, 0.95], ["Coach only", { level: 2, style: "coach", chatter: "short" }, 1], ["Short quarters", { qlen: 2, spotter: false }, 0.8]]) {
   let w = 0, a = 0, b = 0, ot = 0, plays = [0, 0, 0, 0], fin = { run: 0, pass: 0, orun: 0, opass: 0, to: 0 }, pl = 0;
@@ -59,7 +59,7 @@ for (const [name, set, skill] of [["Rookie", { level: 1 }, 0.75], ["Pro, good pl
 // Seasons, with a team of our own.
 let champs = 0, po = 0;
 for (let i = 0; i < 12; i++) {
-  const st = newState(i + 500); let scr = view(st).input.go("Casey"); ok(scr.title === "Choose your team", "team page");
+  const st = newState(i + 500); let scr = look(view(st).input.go("Casey")); ok(st.page === "tutorask", "the tutorial is offered first"); scr = look(scr.choices[2].go()); ok(scr.title === "Choose your team" && !st.tutor, "team page");
   if (i % 2) { scr = look(scr.choices[9].go()); scr = look(scr.input.go("Tulsa")); scr = look(scr.choices[8].go()); scr = look(scr.choices[i % 8].go()); scr = look(scr.choices[1].go()); scr = look(scr.choices[1].go()); ok(st.team === "own" && st.badges.includes("own"), "own team"); }
   else { scr = look(scr.choices[8].go()); scr = look(scr.choices[2].go()); }
   ok(st.page === "hub", "locker room"); st.opts.qlen = 2; st.opts.level = 1; scr = look(scr.choices[1].go()); let games = 0;
@@ -86,6 +86,24 @@ console.log("Seasons: 12 played, playoffs " + po + ", titles " + champs);
   for (let d = 0; d < 5; d++) for (let i = 0; i < 25; i++) { st.page = "practice"; look(view(st).choices[d].go()); scr = runLive(st, 0.9); ok(st.page === "drilldone", "drill " + d); }
   st.page = "opts"; for (let r = 0; r < 4; r++) for (let i = 0; i < 7; i++) look(view(st).choices[i].go());
   look(newGame(st, "owls" === st.team ? "moose" : "owls")); look(view(st).back()); ok(st.page === "pause", "pause"); look(view(st).choices[0].go()); ok(st.page === "toss", "back to the toss"); look(view(st).choices[0].go()); look(view(st).back()); look(look(view(st).choices[3].go()).choices[1].go()); ok(st.page === "pause", "back from meeting the team"); look(view(st).choices[4].go()); ok(st.page === "hub", "hub"); look(view(st).choices[0].go()); ok(["call"].includes(st.page), "the game goes on"); }
+// The tutorial: listen and read, with every try, before there is a team, from the locker room, and in the middle of a game.
+{ let tries = 0;
+  const shapes = st => { for (const [w, h] of [[960, 380], [360, 142]]) fieldOps(st, w, h).forEach(o => { ok(["rect", "circle", "text", "poly"].includes(o[0]), "a shape"); o[2].forEach(v => ok(Number.isFinite(v), "drawing " + JSON.stringify(o))); }); };
+  for (const how of [0, 1]) for (const where of ["new", "learn", "game", "play"]) for (const skill of [1, 0]) {
+    const st = newState(60 + how); let scr = look(view(st).input.go("Casey")); ok(st.page === "tutorask" && scr.choices.length === 3, "asks first");
+    if (where !== "new") { leaveTutor(st); st.team = where === "learn" ? "sonateam" : "owls"; st.page = "hub"; if (where === "learn") { st.page = "learn"; scr = look(look(view(st)).choices[0].go()); } else { look(newGame(st, "moose")); look(toss(st, "heads")); if (where === "play") { st.game.poss = 0; st.opts.style = "play"; for (let i = 0; i < 20 && st.page !== "live"; i++) look(st.page === "call" ? callOffense(st, "inside") : view(st).choices[0].go()); ok(st.page === "live", "in a play"); } scr = look(openTutor(st)); } }
+    const from = st.tutor.from, was = JSON.stringify([st.game, st.live]); scr = look(scr.choices[how].go());
+    for (let n = 0; n < TUTOR.length; n++) {
+      ok(st.page === "tutor" && st.tutor.step === n && scr.picture && scr.title.startsWith("Step " + (n + 1) + " of 9"), "step " + n + " " + scr.title); shapes(st); ok(how ? !scr.talk.length && !scr.auto : scr.talk.length && !!scr.auto === (!TUTOR[n].try && n < 8), "listen or read"); TUTOR[n].say.filter(x => x[1] !== ":").forEach(x => ok(scr.text.includes(LINES["k_tut_" + x]), "the words are on the screen: " + x));
+      ok(JSON.stringify(fixState(JSON.parse(JSON.stringify(st)))) === JSON.stringify(st), "saving the tutorial"); const t = scr.choices.find(c => c.label.startsWith("Try it now"));
+      ok(!!t === (!!TUTOR[n].try && where !== "play"), "try it"); const other = look(scr.choices.find(c => /instead$/.test(c.label)).go()); ok(!!other.talk.length === !!how, "the other way"); scr = look(other.choices.find(c => /instead$/.test(c.label)).go());
+      if (t) { look(t.go()); ok(st.page === "live" && paceOf(st) === "relaxed", "the game waits"); shapes(st); look(view(st).back()); ok(st.page === "pause", "pause a try"); const b = JSON.parse(JSON.stringify(st)); look(look(view(b)).choices[1].go()); ok(b.page === "tutor" && !b.live && !b.tutor.trying, "back to the tutorial"); look(view(st).choices[0].go()); scr = runLive(st, skill); ok(st.page === "tutortry" && !st.live && !st.tutor.trying, "after a try"); look(scr.choices[2].go()); st.page = "tutortry"; scr = look(view(st)); look(scr.choices[1].go()); scr = runLive(st, 1); tries++; }
+      if (scr.auto) { const c = JSON.stringify(st); look(scr.auto()); ok(st.tutor.step === n + 1, "goes on by itself"); Object.assign(st, JSON.parse(c)); } scr = look(scr.choices[0].go());
+    }
+    ok(!st.tutor && st.page === (where === "new" ? "teams" : from), "back where you were: " + st.page); ok(where === "new" || JSON.stringify([st.game, st.live]) === was, "your game waits"); ok(!st.stats.games, "no game counted");
+  }
+  const st = newState(3); let scr = view(st).input.go("Casey"); scr = scr.choices[0].go(); for (let i = 0; i < 3; i++) scr = scr.choices[0].go(); ok(look(scr.choices[2].go()).title.startsWith("Step 3"), "the step before"); scr = look(view(st).back()); ok(st.page === "tutorask", "Escape"); scr = scr.choices[1].go(); look(scr.choices[scr.choices.length - 1].go()); ok(st.page === "teams", "skip the rest");
+  console.log("Tutorial: 9 steps, listen and read, " + tries + " tries"); }
 // Training camp: every lesson, by good and bad pupils, at every pace.
 { let stars = 0, n = 0;
   for (const [skill, pc] of [[1, "relaxed"], [1, "normal"], [1, "fast"], [0.8, "normal"], [0.5, "normal"], [0, "fast"]]) for (let i = 0; i < 6; i++) {
@@ -134,7 +152,7 @@ console.log("Seasons: 12 played, playoffs " + po + ", titles " + champs);
   }
   console.log("Levels: " + tries + " played, " + (all / tries).toFixed(1) + " stars each. Not passed: " + JSON.stringify(lost)); }
 // Backup codes: every kind of saved game comes back the same, and bad codes are refused in plain words.
-{ const st = newState(4); view(st).input.go("Zoë 李 🏈"); st.team = "owls"; st.page = "hub"; st.camp = { foot: 3 }; newSeason(st); let scr = view(st).choices[1].go(); scr = scr.choices[0].go(); scr = scr.choices[0].go(); let n = 0;
+{ const st = newState(4); view(st).input.go("Zoë 李 🏈"); st.tutor = null; st.team = "owls"; st.page = "hub"; st.camp = { foot: 3 }; newSeason(st); let scr = view(st).choices[1].go(); scr = scr.choices[0].go(); scr = scr.choices[0].go(); let n = 0;
   while (st.page !== "live" && n++ < 200) scr = scr.choices[0].go();
   const code = makeBackup("Zoë", st), b = readBackup("  My code:\n" + code.replace(/(.{60})/g, "$1\n") + "\n"); ok(!b.error && b.name === "Zoë" && b.game.name === st.name && b.game.page === "pause" && b.game.camp.foot === 3, "a backup in the middle of a play: " + b.error);
   ok(JSON.stringify(b.game.season) === JSON.stringify(st.season) && JSON.stringify(b.game.game.score) === JSON.stringify(st.game.score), "the same season"); look(view(b.game)); look(view(b.game).choices[0].go());
