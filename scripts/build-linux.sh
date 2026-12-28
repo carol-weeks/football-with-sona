@@ -32,7 +32,7 @@ if [ -f "$HERE/../www/football.js" ]; then
 else
   WORK=$(mktemp -d "${TMPDIR:-/tmp}/football-with-sona-build.XXXXXX")
   trap 'rm -rf "$WORK"' EXIT
-  say "Downloading Football with Sona from GitHub (about 60 MB, with all the recorded voices)."
+  say "Downloading Football with Sona from GitHub (about 170 MB, with all the recorded voices)."
   curl -fsSL --retry 3 "https://github.com/$REPO/archive/refs/heads/main.tar.gz" | tar xz -C "$WORK"
   SRC=$(echo "$WORK"/*/); SRC=${SRC%/}
 fi
