@@ -2,7 +2,7 @@
 // Football with Sona: the teams, plays, badges and help. Every team and person is made up.
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-var VERSION = "1.6.0", APP_NAME = "Football with Sona";
+var VERSION = "1.7.0", APP_NAME = "Football with Sona";
 // Strengths go from 1 to 5. c1 and c2 are the jersey colors for the drawn field.
 var TEAMS = [
   { k: "sonateam", city: "", look: "royal purple and sparkly silver", c1: "#7851a9", c2: "#dfe3ea", run: 3, pass: 4, def: 3, kick: 3 },
@@ -62,6 +62,13 @@ var LEARN = [
   ["The clock", "A game has four quarters, with halftime in the middle. The clock keeps running after most plays. It stops after a missed pass, and when a team calls a time out. You get 3 time outs in each half. If the score is tied at the end, you play overtime."],
   ["Penalties", "When a player breaks a rule, the referee throws a flag and tells everyone what happened. The ball moves 5, 10 or 15 yards."]
 ];
+// The tutorial. say: Coach Pepper's lines (k_tut_), with sounds (s:) and players (v:) between them. try: a drill for trying it. pic: the picture.
+var TUTOR = [
+  { name: "The goal of the game", say: ["goal_1", "goal_2"], pic: "game" }, { name: "Four tries", say: ["downs_1", "downs_2"], pic: "lines" }, { name: "Choosing a play", say: ["plays_1", "plays_2"], pic: "ready" },
+  { name: "Running", say: ["run_1", "s:rush_l", "run_2", "s:rush_r", "run_3", "s:rush_m", "run_4", "run_5"], pic: "run", try: "run" }, { name: "Passing", say: ["pass_1", "v:q_open_l_1", "pass_2", "v:q_cov_r_1", "pass_3", "pass_4"], pic: "pass", try: "pass" },
+  { name: "Kicking", say: ["kick_1", "s:aim0", "s:aim1", "s:aim2", "s:aim3", "s:aim4", "s:aim5", "s:aim6", "s:aim7", "s:aim8", "kick_2", "kick_3"], pic: "kick", try: "kick" }, { name: "Stopping the other team", say: ["stop_1", "stop_2"], pic: "tackle", try: "tackle" },
+  { name: "Keys and help", say: ["help_1", "help_2"], pic: "score" }, { name: "Ready to play", say: ["end_1", "s:cheer"], pic: "ready" }
+];
 // Training camp. Each lesson has a few tries. kick and k: how far, and how many tacklers, in each try.
 var CAMP = [
   { id: "foot", name: "Footwork", tip: "Get away from one tackler." }, { id: "long", name: "The long run", tip: "Get away from many tacklers in a row." },
@@ -95,7 +102,9 @@ var SOUND_LESSONS = [["rush_l", "A tackler on your left. Press the Right arrow t
   ["dodge", "You got away from the tackler."], ["tackle", "A tackle."], ["throw", "The ball is thrown."], ["catch", "A catch."], ["pressure", "The defense is closing in. Throw the ball now!"], ["whistle", "The referee's whistle. The play is over."]];
 var HELP_TEXT = "Football with Sona is American football for blind and sighted players. You choose your team, call the plays, and then play them by ear.\n\n" +
 "Who you will hear\nBuzz Harlan calls every play. Tess Morgan sits next to Buzz and tells you what she thinks. The referee makes the calls. Big Earl, the stadium announcer, gives the score. Your players shout to you on the field. Coach Pepper teaches you in training camp. The cheerleaders cheer for your team, and Captain Joy teaches you their moves.\n\n" +
-"Training camp\nNew to the game? Start here. Choose Training camp in the locker room. Coach Pepper has 10 short lessons: running, passing, kicking, tackling, choosing plays and knowing the referee's calls. She tells you how, you try it, and she helps you. You can earn 3 stars in each lesson. You can do the lessons in any order, and as often as you like. The last one is a final test.\n\n" +
+"Tutorial\nNew to the game? Start with the tutorial. It has 9 short steps, and it takes about four minutes. The game offers it before your first game. You can also open it from the Play tab, or from Learn football in the locker room. You can listen to it, and Coach Pepper tells you everything, or you can read it. Every step has a picture too. In four of the steps you can try it yourself, and the game waits for you.\n\n" +
+"If you can see the screen\nThe picture of the field shows the score, the time, the ball and every play. The blue line is where the ball is, and the yellow line is where you need to go. When you run, a red circle shows the tackler, and a big yellow arrow shows which way to go. When you pass, green means open and red means covered. When you kick, press when the white line is in the green part. The bar under the signs shows how much time you have left. Everything the voices say is also written on the screen, so you can play with the sound off. If you don't need the reading voice, press F2, or turn it off in the Settings tab. There you can also choose large text or high contrast.\n\n" +
+"Training camp\nDo you want more practice? Choose Training camp in the locker room. Coach Pepper has 10 short lessons: running, passing, kicking, tackling, choosing plays and knowing the referee's calls. She tells you how, you try it, and she helps you. You can earn 3 stars in each lesson. You can do the lessons in any order, and as often as you like. The last one is a final test.\n\n" +
 "Cheerleaders\nThe cheerleaders chant your team's name, and they cheer at touchdowns, first downs and kicks. Press C during a game to hear a cheer. At halftime you can join their show. In the locker room, choose Cheer training to learn the moves. Left arrow: pompoms left. Right arrow: pompoms right. Up arrow: jump. Down arrow: clap. Captain Joy calls the moves. When she says, your turn, do them in the same order. You can turn the cheerleaders off in the game settings.\n\n" +
 "Your opponent\nIn the Sona Bowl, the biggest game of the year, you always play against Sona Team, whatever team you choose. In all the other games you can play against any team. The last football levels are against Sona Team too. If you choose Sona Team yourself, another team waits for you in the Sona Bowl.\n\n" +
 "The Sona Team players\nNumber 1, Chase, is the captain. Number 2, Josh, is the co-captain. Then come number 3, Carol; number 4, Brandon; number 5, Jason; number 6, Jess; number 7, Danny; number 8, Kevin; number 9, Anthony; number 10, Liz; number 11, Nash; number 12, Seth; number 13, Aaron; and number 14, Kody. Their uniforms are royal purple and sparkly silver. Buzz calls them by name. To hear Big Earl introduce them, choose Learn football, and then Meet Sona Team.\n\n" +
