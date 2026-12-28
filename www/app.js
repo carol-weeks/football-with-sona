@@ -119,6 +119,7 @@ function page(id, title, kids, focus, back, tab) {
   if (tab !== null && signedIn) m.appendChild(nav(tab || ""));
   const h = el("h1", { text: title, tabindex: "-1" }); m.appendChild(h);
   for (const k of kids) if (k) m.appendChild(k);
+  document.body.classList.toggle("tutor", id === "game" && !!shown && !!shown.tutor);   // the words are on the page already
   document.title = title + " - " + NAME; if (focus !== false) (focus || h).focus(); window.scrollTo(0, 0);
 }
 function openTab(id) { if (!signedIn) return; ({ story: () => storyPage(), journal: () => journalPage(), account: () => accountPage(), settings: () => settingsPage(), about: () => helpPage(() => storyPage()) })[id](); }
@@ -176,9 +177,10 @@ function storyPage(greet) {
   const playing = g.game && !g.game.done, info = "Coach " + g.name + ", " + rankOf(g) + "." + (g.team ? " Team: " + fullName(g, g.team) + "." : "") + (playing ? " You are in the middle of a game: " + scoreText(g) + "." : "");
   const cont = btn(playing ? "1. Go on with your game" : "1. Play", () => { if (playing && !g.live && g.page === "hub") g.page = "resume"; play(g); });
   const fresh = btn("2. Start over with a new coach", () => confirmNew());
-  page("story", "Football with Sona", [p_(info), cont, fresh, btn("Hear my records", () => journalPage())], cont, null, "story");
-  keyFn = e => { if (e.key === "1") { cont.click(); return true; } if (e.key === "2") { fresh.click(); return true; } return false; };
-  say((greet ? greet + " " : "") + info + " Press 1 to " + (playing ? "go on with your game" : "play") + ", or 2 to start over.", true);
+  const tutor = btn("3. How to play: listen to the tutorial, or read it", () => { st = g; act(() => openTutor(g)); });
+  page("story", "Football with Sona", [p_(info), cont, fresh, tutor, btn("Hear my records", () => journalPage())], cont, null, "story");
+  keyFn = e => { const b = { 1: cont, 2: fresh, 3: tutor }[e.key]; if (b) b.click(); return !!b; };
+  say((greet ? greet + " " : "") + info + " Press 1 to " + (playing ? "go on with your game" : "play") + ", 2 to start over, or 3 for how to play.", true);
 }
 function beginNew(greet) {
   const g = newState((Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0);
@@ -203,7 +205,7 @@ function showScreen(scr, greet) {
   if (!greet && !user && st.page === "final") greet = GUEST_NOTE;
   shown = scr; canvas = null;
   const kids = []; let focus = null, bs = [];
-  if (scr.field) kids.push(fieldPicture());
+  if (scr.field || scr.picture) kids.push(fieldPicture());
   if (scr.live) { kids.push(pad(scr)); }
   kids.push(reading(scr.text, "Text"));
   if (scr.input) {
@@ -235,9 +237,11 @@ function showScreen(scr, greet) {
     return false;
   };
   hush(); $("status").textContent = "";
-  const first = focus || (scr.live ? null : bs[0]);
+  const first = focus || (scr.live ? null : bs[0]), began = Date.now();
   const rest = () => {
     resting = null;
+    // Listening to the tutorial: the next step comes by itself, but not when the voices could not be loaded.
+    if (scr.auto && voiced && Date.now() - began > 2500) { act(scr.auto); return; }
     if (first) first.focus({ preventScroll: true });
     if (scr.badge) playSound("badge");
     say((greet ? greet + " " : "") + words, true); lastText = scr.text;
@@ -257,7 +261,7 @@ function ask(k) {
 }
 // ---- the drawn field, for sighted players. You can swipe on it, or tap it to kick.
 function fieldPicture() {
-  canvas = el("canvas", { width: 960, height: 380, "aria-hidden": "true" });
+  canvas = el("canvas", { width: innerWidth < 600 ? 620 : 960, height: 380, "aria-hidden": "true" });
   let from = null;
   canvas.addEventListener("pointerdown", e => { from = [e.clientX, e.clientY]; e.preventDefault(); if (shown.kick) { audio(); if (!(talk && resting)) { from = null; liveDo("kick"); } } });
   window.onpointerup = e => { if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1]; from = null; audio(); if (talk && resting) { skipTalk(); return; } if (shown && shown.live) { if (Math.abs(dx) > 20 || Math.abs(dy) > 20) liveDo(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down"); } };
@@ -270,7 +274,8 @@ function drawField() {
     c.fillStyle = col;
     if (kind === "rect") c.fillRect(n[0], n[1], n[2], n[3]);
     else if (kind === "circle") { c.beginPath(); c.arc(n[0], n[1], n[2], 0, 2 * Math.PI); c.fill(); c.strokeStyle = x; c.lineWidth = 3; c.stroke(); }
-    else { c.font = "bold " + n[2] + "px sans-serif"; c.textAlign = al; c.fillText(x, n[0], n[1]); }
+    else if (kind === "poly") { c.beginPath(); for (let i = 0; i < n.length; i += 2) c.lineTo(n[i], n[i + 1]); c.closePath(); c.fill(); }
+    else { c.font = "bold " + n[2] + "px sans-serif"; c.textAlign = al; c.fillText(x, n[0], n[1], canvas.width * (al === "center" ? 0.98 : 0.38)); }
   }
 }
 let padBox = null;
@@ -299,7 +304,7 @@ function liveOut(out) {
     if (m.sound) playSound(m.sound, m.vol);
     if (m.voice && S.voices && audio()) playVoice(m.voice); else if (m.text && !m.shown) say(m.text, true);
   }
-  if (!out.finished) { if (out.scene || out.msgs.length) drawField(); return; }
+  if (!out.finished) { drawField(); return; }   // the signs, the tone and the time bar move all the time
   stopLive(); setStory(st); showScreen(out.screen);
 }
 // ---- Records ----------------------------------------------------------------------------------------

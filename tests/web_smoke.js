@@ -27,9 +27,17 @@ app.whenReady().then(async () => {
       go("New profile"); const ins = document.querySelectorAll("#main input"); ins[0].value = "Sam"; ins[1].value = ins[2].value = "pw1"; go("Make my profile"); await tick(300);
       await until(() => document.activeElement.id === "answer", "the name box");
       const nm = document.getElementById("answer"); nm.value = "Casey"; nm.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      ok(st.page === "tutorask" && btns().some(b => b.textContent === "1. Listen to the tutorial") && btns().some(b => b.textContent === "2. Read the tutorial"), "listen or read, before the game");
+      // Read it: every step has its words, a picture, and a try that waits. Nothing is wider than the phone.
+      key("2"); for (let n = 0; n < 9; n++) { ok(st.page === "tutor" && document.querySelector("canvas") && document.querySelector(".reading").textContent.length > 100 && !talk, "read step " + n); ok(document.documentElement.scrollWidth <= innerWidth + 1 && getComputedStyle(document.getElementById("status")).width === "1px", "it fits"); ok(document.activeElement.textContent.startsWith("1. ") && said[said.length - 1].includes(LINES["k_tut_" + TUTOR[n].say[0]]), "it is read aloud");
+        if (TUTOR[n].try) { window.noLiveTimer = true; key("2"); ok(st.page === "live", "try " + n); let q = 0; while (st.page === "live" && q++ < 3000) { const k = robotKey(st, 1); if (k) key({ left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown", kick: " " }[k]); else { if (talk) skipTalk(); liveOut(liveTick(st, 0.1)); } } ok(st.page === "tutortry", "tried " + n); if (talk) skipTalk(); window.noLiveTimer = false; }
+        if (n < 8) key("1"); }
+      // Listen to it: the voice, then the next step by itself. Enter goes on, Escape goes back.
+      key("Escape"); ok(st.page === "tutorask", "Escape"); key("1"); ok(st.tutor.listen && talk && document.activeElement === document.body, "listening: no button has the focus yet, so a screen reader does not talk over the coach"); await until(() => st.tutor.step === 1, "the next step comes by itself", 60000); ok(talk && st.page === "tutor", "still listening");
+      await tick(2700); key("Enter"); ok(st.tutor.step === 2, "Enter goes on"); key("1"); ok(TUTOR[st.tutor.step].try === "run" && talk, "running"); skipTalk(); ok(st.tutor.step === 3 && !talk && document.activeElement.textContent.startsWith("1. Next step") && said[said.length - 1].includes("or 2 to try it"), "a step to try waits"); key("Escape"); key("3");
       ok(st.page === "teams", "choose a team"); key("1"); ok(st.team === "sonateam" && st.page === "hub", "Sona Team");
-      const b = await loadSound("voices/c_big_1"); ok(b && b.duration > 0.4 && b.numberOfChannels === 2, "a recorded voice loads"); ok((await loadSound("sfx/crowd")).duration > 20, "the crowd loads");
-      ok(talk && talk.list, "the announcer is talking"); await until(() => !talk, "the talk ends"); ok(document.activeElement.tagName === "BUTTON", "then a button has the focus");
+      ok(talk && talk.list, "the announcer is talking"); const b = await loadSound("voices/c_big_1"); ok(b && b.duration > 0.4 && b.numberOfChannels === 2, "a recorded voice loads"); ok((await loadSound("sfx/crowd")).duration > 20, "the crowd loads");
+      await until(() => !talk, "the talk ends"); ok(document.activeElement.tagName === "BUTTON", "then a button has the focus");
       key("1"); key("1"); ok(st.page === "toss" && document.querySelector("canvas"), "the coin toss, with the field"); key("Enter"); ok(!talk && said[said.length - 1].includes("Heads or tails"), "Enter skips the voices");
       key("1"); ok(st.game.kick < 0, "the kickoff");
       // One real play, with the real clock.
@@ -65,7 +73,7 @@ app.whenReady().then(async () => {
       { const kept = st.game; st.game = null; st.team = "owls"; st.page = "hub"; showScreen(view(st)); go("Quick game"); go("Play against Sona Team"); ok(st.page === "toss" && st.game.t.join() === "owls,sonateam", "the Owls play against Sona Team"); st.team = "sonateam"; st.game = kept; }
       ok(JSON.parse(localStorage.getItem("footballwithsona")).users.Sam.game.levels.c[7] === 3, "levels are saved"); S.voices = S.sounds = true;
       const end = scoreText(st); for (const t of ["Records", "Sign In and Save", "Settings", "About"]) { btns().find(b => b.textContent === t).click(); }
-      btns().find(b => b.textContent === "Play").click(); key("1"); ok(pageId === "game", "back in the game");
+      btns().find(b => b.textContent === "Play").click(); key("3"); ok(st.page === "tutorask", "the tutorial from the Play page"); { const f = st.tutor.from; key("3"); ok(st.page === f && !st.tutor, "and back"); } btns().find(b => b.textContent === "Play").click(); key("1"); ok(pageId === "game", "back in the game");
       ok(document.documentElement.scrollWidth <= innerWidth + 1, "nothing is wider than the phone");
       // Training camp: three lessons, by keys and by the big buttons.
       const wide = () => ok(document.documentElement.scrollWidth <= innerWidth + 1, "training fits on the phone");
@@ -88,7 +96,7 @@ app.whenReady().then(async () => {
       signInPage(); go("Bring back a saved game"); document.getElementById("code").value = code; go("Bring back this game"); ok(user === "Sam 2" && storyOf().stats.games === games, "a profile from a backup");
       signInPage(); go("Play as a guest"); st = guestGame; st.name = "Gus"; st.page = "hub"; accountPage(); go("Sign in as someone else"); P.users.New = { salt: "", hash: "", settings: {}, game: null }; useProfile("New"); ok(storyOf().name === "Gus", "a guest's game goes into an empty profile");
       accountPage(); go("Stay signed in: No"); ok(document.activeElement.textContent === "Stay signed in: Yes", "the focus stays on the button");
-      return "OK web: a whole game by keys and big buttons, " + end + ", " + said.length + " things read aloud, 3 training lessons, 3 cheer lessons, 5 levels, backups";`);
+      return "OK web: a whole game by keys and big buttons, " + end + ", the tutorial, " + said.length + " things read aloud, 3 training lessons, 3 cheer lessons, 5 levels, backups";`);
     await new Promise(r => { win.webContents.once("did-finish-load", r); win.webContents.reload(); });
     await run(`await tick(300); ok(signedIn && user === "New" && pageId === "story", "still signed in after opening again: " + user + " " + pageId); btns(); signInPage(); return 1;`);
     await new Promise(r => { win.webContents.once("did-finish-load", r); win.webContents.reload(); });
